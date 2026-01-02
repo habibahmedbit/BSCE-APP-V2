@@ -1,0 +1,256 @@
+"use client"
+
+import { useState, useEffect } from "react"
+import { useAuth } from "@/lib/auth-context"
+import { Card } from "@/components/ui/card"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Textarea } from "@/components/ui/textarea"
+import { Badge } from "@/components/ui/badge"
+import {  Plus, Trash2, CheckSquare, Bell, Calendar, AlertCircle } from "lucide-react"
+
+// --- CSS TO HIDE SCROLLBARS ---
+const hideScrollbarStyle = `
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .no-scrollbar {
+    -ms-overflow-style: none;  /* IE and Edge */
+    scrollbar-width: none;  /* Firefox */
+  }
+`
+
+export function AdminView() {
+  const { user } = useAuth()
+  const [activeTab, setActiveTab] = useState<"tasks" | "announcements">("tasks")
+  
+  // Data Lists
+  const [tasks, setTasks] = useState<any[]>([])
+  const [announcements, setAnnouncements] = useState<any[]>([])
+
+  // Task Form State
+  const [taskTitle, setTaskTitle] = useState("")
+  const [taskDesc, setTaskDesc] = useState("")
+  const [taskDate, setTaskDate] = useState("")
+  const [taskPriority, setTaskPriority] = useState("medium")
+  const [taskType, setTaskType] = useState("task")
+
+  // Announcement Form State
+  const [annTitle, setAnnTitle] = useState("")
+  const [annMsg, setAnnMsg] = useState("")
+  const [annPriority, setAnnPriority] = useState("medium")
+
+  // Fetch Data on Load
+  const fetchData = async () => {
+    try {
+      const tRes = await fetch("http://192.168.100.175:5000/api/admin/tasks")
+      const aRes = await fetch("http://192.168.100.175:5000/api/admin/announcements")
+      if (tRes.ok) setTasks(await tRes.json())
+      if (aRes.ok) setAnnouncements(await aRes.json())
+    } catch (e) { console.error(e) }
+  }
+
+  useEffect(() => { fetchData() }, [])
+
+  // Handlers
+  const handleAddTask = async () => {
+    if (!taskTitle) return
+    await fetch("http://192.168.100.175:5000/api/admin/tasks", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "user-email": user?.email || "" },
+      body: JSON.stringify({ 
+        title: taskTitle, 
+        details: taskDesc,
+        deadline: taskDate,
+        priority: taskPriority,
+        type: taskType
+      })
+    })
+    // Reset Form
+    setTaskTitle(""); setTaskDesc(""); setTaskDate(""); setTaskPriority("medium"); setTaskType("task");
+    fetchData();
+  }
+
+  const handleAddAnnounce = async () => {
+    if (!annTitle || !annMsg) return
+    await fetch("http://192.168.100.175:5000/api/admin/announcements", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "user-email": user?.email || "" },
+      body: JSON.stringify({ 
+        title: annTitle, 
+        message: annMsg,
+        priority: annPriority
+      })
+    })
+    // Reset Form
+    setAnnTitle(""); setAnnMsg(""); setAnnPriority("medium");
+    fetchData();
+  }
+
+  const handleDelete = async (endpoint: string, id: string) => {
+    await fetch(`http://192.168.100.175:5000/api/admin/${endpoint}/${id}`, {
+      method: "DELETE",
+      headers: { "user-email": user?.email || "" }
+    })
+    fetchData()
+  }
+
+  return (
+    <>
+      {/* 1. Inject Styles */}
+      <style>{hideScrollbarStyle}</style>
+
+      {/* 2. Update Container: Added h-full, overflow-y-auto, and no-scrollbar */}
+      <div className="h-full overflow-y-auto no-scrollbar space-y-4 px-1 pb-20">
+        
+
+
+        {/* Tabs */}
+        <div className="flex gap-2 bg-slate-100 p-1 rounded-xl">
+          <button
+            onClick={() => setActiveTab("tasks")}
+            className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-lg text-xs font-bold transition-all ${
+              activeTab === "tasks" ? "bg-white text-violet-700 shadow-sm" : "text-slate-500"
+            }`}
+          >
+            <CheckSquare className="w-4 h-4" /> Tasks
+          </button>
+          <button
+            onClick={() => setActiveTab("announcements")}
+            className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-lg text-xs font-bold transition-all ${
+              activeTab === "announcements" ? "bg-white text-violet-700 shadow-sm" : "text-slate-500"
+            }`}
+          >
+            <Bell className="w-4 h-4" /> Alerts
+          </button>
+        </div>
+
+        {/* --- TASKS TAB --- */}
+        {activeTab === "tasks" && (
+          <div className="space-y-4">
+            {/* Slim Add Panel */}
+            <Card className="p-4 rounded-2xl border-violet-100 shadow-sm bg-white">
+              <h3 className="text-sm font-bold text-violet-900 mb-3">Add New Task</h3>
+              <div className="space-y-3">
+                <Input placeholder="Task Title" value={taskTitle} onChange={e => setTaskTitle(e.target.value)} className="h-9 text-sm" />
+                <Input placeholder="Details (Optional)" value={taskDesc} onChange={e => setTaskDesc(e.target.value)} className="h-9 text-sm" />
+                
+                <div className="flex gap-2">
+                  <Input type="date" value={taskDate} onChange={e => setTaskDate(e.target.value)} className="h-9 text-sm w-1/2" />
+                  <select 
+                    value={taskType} 
+                    onChange={e => setTaskType(e.target.value)}
+                    className="w-1/2 h-9 text-sm rounded-md border border-input bg-background px-3"
+                  >
+                    <option value="task">Task</option>
+                    <option value="assignment">Assignment</option>
+                    <option value="quiz">Quiz</option>
+                  </select>
+                </div>
+
+                <div className="flex gap-2 pt-1">
+                  {["low", "medium", "high"].map(p => (
+                    <button
+                      key={p}
+                      onClick={() => setTaskPriority(p)}
+                      className={`flex-1 py-1 rounded text-[10px] font-bold uppercase tracking-wide border ${
+                        taskPriority === p 
+                          ? p === 'high' ? 'bg-red-50 border-red-200 text-red-600' 
+                          : p === 'medium' ? 'bg-amber-50 border-amber-200 text-amber-600' 
+                          : 'bg-blue-50 border-blue-200 text-blue-600'
+                          : 'bg-white border-slate-100 text-slate-400'
+                      }`}
+                    >
+                      {p}
+                    </button>
+                  ))}
+                </div>
+
+                <Button onClick={handleAddTask} className="w-full bg-violet-600 hover:bg-violet-700 h-9 text-xs">
+                  <Plus className="w-3 h-3 mr-1" /> Add Task
+                </Button>
+              </div>
+            </Card>
+
+            {/* List */}
+            <div className="space-y-2">
+              {tasks.map(t => (
+                <div key={t._id} className="bg-white p-3 rounded-xl border border-slate-100 shadow-sm flex justify-between items-start">
+                  <div>
+                    <div className="flex items-center gap-2 mb-1">
+                      <Badge variant="outline" className={`text-[10px] px-1.5 py-0 h-5 
+                        ${t.type === 'quiz' ? 'bg-red-50 text-red-600 border-red-100' : 'bg-slate-50 text-slate-600 border-slate-100'}`}>
+                        {t.type}
+                      </Badge>
+                      {t.priority === 'high' && <Badge className="bg-red-100 text-red-700 hover:bg-red-100 border-0 text-[10px] h-5 px-1.5">High</Badge>}
+                    </div>
+                    <div className="font-bold text-slate-800 text-sm">{t.title}</div>
+                    {t.deadline && <div className="text-xs text-slate-400 mt-1 flex items-center gap-1"><Calendar className="w-3 h-3"/> {new Date(t.deadline).toLocaleDateString()}</div>}
+                  </div>
+                  <button onClick={() => handleDelete("tasks", t._id)} className="text-slate-300 hover:text-red-500"><Trash2 className="w-4 h-4"/></button>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* --- ANNOUNCEMENTS TAB --- */}
+        {activeTab === "announcements" && (
+          <div className="space-y-4">
+             {/* Slim Add Panel */}
+             <Card className="p-4 rounded-2xl border-violet-100 shadow-sm bg-white">
+              <h3 className="text-sm font-bold text-violet-900 mb-3">Post Announcement</h3>
+              <div className="space-y-3">
+                <Input placeholder="Title" value={annTitle} onChange={e => setAnnTitle(e.target.value)} className="h-9 text-sm" />
+                <Textarea placeholder="Message..." value={annMsg} onChange={e => setAnnMsg(e.target.value)} className="min-h-[60px] text-sm" />
+                
+                <div className="flex gap-2 pt-1">
+                  {["low", "medium", "high"].map(p => (
+                    <button
+                      key={p}
+                      onClick={() => setAnnPriority(p)}
+                      className={`flex-1 py-1 rounded text-[10px] font-bold uppercase tracking-wide border ${
+                        annPriority === p 
+                          ? p === 'high' ? 'bg-red-50 border-red-200 text-red-600' 
+                          : p === 'medium' ? 'bg-amber-50 border-amber-200 text-amber-600' 
+                          : 'bg-blue-50 border-blue-200 text-blue-600'
+                          : 'bg-white border-slate-100 text-slate-400'
+                      }`}
+                    >
+                      {p}
+                    </button>
+                  ))}
+                </div>
+
+                <Button onClick={handleAddAnnounce} className="w-full bg-violet-600 hover:bg-violet-700 h-9 text-xs">
+                  <Plus className="w-3 h-3 mr-1" /> Post
+                </Button>
+              </div>
+            </Card>
+
+            {/* List */}
+            <div className="space-y-2">
+              {announcements.map(a => (
+                <div key={a._id} className="bg-white p-3 rounded-xl border border-slate-100 shadow-sm flex justify-between items-start">
+                  <div>
+                    <div className="flex items-center gap-2 mb-1">
+                       <Badge className={`border-0 text-[10px] h-5 px-1.5 ${
+                         a.priority === 'high' ? 'bg-red-100 text-red-700' : 
+                         a.priority === 'medium' ? 'bg-amber-100 text-amber-700' : 'bg-blue-100 text-blue-700'
+                       }`}>
+                         {a.priority}
+                       </Badge>
+                    </div>
+                    <div className="font-bold text-slate-800 text-sm">{a.title}</div>
+                    <div className="text-xs text-slate-500 mt-1 line-clamp-2">{a.message}</div>
+                  </div>
+                  <button onClick={() => handleDelete("announcements", a._id)} className="text-slate-300 hover:text-red-500"><Trash2 className="w-4 h-4"/></button>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+    </>
+  )
+}
