@@ -7,7 +7,10 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { Badge } from "@/components/ui/badge"
-import {  Plus, Trash2, CheckSquare, Bell, Calendar, AlertCircle } from "lucide-react"
+import { 
+  Plus, Trash2, CheckSquare, Bell, Calendar, 
+  RefreshCw, CheckCircle2, AlertCircle, FileSpreadsheet 
+} from "lucide-react"
 
 // --- CSS TO HIDE SCROLLBARS ---
 const hideScrollbarStyle = `
@@ -22,7 +25,8 @@ const hideScrollbarStyle = `
 
 export function AdminView() {
   const { user } = useAuth()
-  const [activeTab, setActiveTab] = useState<"tasks" | "announcements">("tasks")
+  // 1. Added "timetable" to activeTab types
+  const [activeTab, setActiveTab] = useState<"tasks" | "announcements" | "timetable">("tasks")
   
   // Data Lists
   const [tasks, setTasks] = useState<any[]>([])
@@ -40,6 +44,10 @@ export function AdminView() {
   const [annMsg, setAnnMsg] = useState("")
   const [annPriority, setAnnPriority] = useState("medium")
 
+  // Sync Button State
+  const [isSyncing, setIsSyncing] = useState(false)
+  const [syncStatus, setSyncStatus] = useState<{ type: 'success' | 'error', msg: string } | null>(null)
+
   // Fetch Data on Load
   const fetchData = async () => {
     try {
@@ -52,7 +60,7 @@ export function AdminView() {
 
   useEffect(() => { fetchData() }, [])
 
-  // Handlers
+  // --- HANDLERS ---
   const handleAddTask = async () => {
     if (!taskTitle) return
     await fetch("http://192.168.100.175:5000/api/admin/tasks", {
@@ -66,7 +74,6 @@ export function AdminView() {
         type: taskType
       })
     })
-    // Reset Form
     setTaskTitle(""); setTaskDesc(""); setTaskDate(""); setTaskPriority("medium"); setTaskType("task");
     fetchData();
   }
@@ -82,7 +89,6 @@ export function AdminView() {
         priority: annPriority
       })
     })
-    // Reset Form
     setAnnTitle(""); setAnnMsg(""); setAnnPriority("medium");
     fetchData();
   }
@@ -95,17 +101,51 @@ export function AdminView() {
     fetchData()
   }
 
+  // --- SYNC HANDLER ---
+  const handleSync = async () => {
+    if (!confirm("Are you sure? This will OVERWRITE the current app timetable with data from the Google Sheet.")) {
+      return
+    }
+
+    setIsSyncing(true)
+    setSyncStatus(null)
+
+    try {
+      // ⚠️ Make sure this URL matches your backend IP
+      const res = await fetch("http://192.168.100.175:5000/api/sync/timetable", {
+        method: "POST",
+      })
+
+      const data = await res.json()
+
+      if (res.ok) {
+        setSyncStatus({ 
+          type: 'success', 
+          msg: `Success! Updated ${data.count} classes.` 
+        })
+      } else {
+        setSyncStatus({ 
+          type: 'error', 
+          msg: data.error || "Failed to sync" 
+        })
+      }
+    } catch (error) {
+      setSyncStatus({ 
+        type: 'error', 
+        msg: "Server connection failed. Is backend running?" 
+      })
+    } finally {
+      setIsSyncing(false)
+    }
+  }
+
   return (
     <>
-      {/* 1. Inject Styles */}
       <style>{hideScrollbarStyle}</style>
 
-      {/* 2. Update Container: Added h-full, overflow-y-auto, and no-scrollbar */}
       <div className="h-full overflow-y-auto no-scrollbar space-y-4 px-1 pb-20">
         
-
-
-        {/* Tabs */}
+        {/* Tabs Navigation */}
         <div className="flex gap-2 bg-slate-100 p-1 rounded-xl">
           <button
             onClick={() => setActiveTab("tasks")}
@@ -123,12 +163,20 @@ export function AdminView() {
           >
             <Bell className="w-4 h-4" /> Alerts
           </button>
+          {/* New Tab Button */}
+          <button
+            onClick={() => setActiveTab("timetable")}
+            className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-lg text-xs font-bold transition-all ${
+              activeTab === "timetable" ? "bg-white text-violet-700 shadow-sm" : "text-slate-500"
+            }`}
+          >
+            <FileSpreadsheet className="w-4 h-4" /> Timetable
+          </button>
         </div>
 
         {/* --- TASKS TAB --- */}
         {activeTab === "tasks" && (
           <div className="space-y-4">
-            {/* Slim Add Panel */}
             <Card className="p-4 rounded-2xl border-violet-100 shadow-sm bg-white">
               <h3 className="text-sm font-bold text-violet-900 mb-3">Add New Task</h3>
               <div className="space-y-3">
@@ -172,7 +220,6 @@ export function AdminView() {
               </div>
             </Card>
 
-            {/* List */}
             <div className="space-y-2">
               {tasks.map(t => (
                 <div key={t._id} className="bg-white p-3 rounded-xl border border-slate-100 shadow-sm flex justify-between items-start">
@@ -197,7 +244,6 @@ export function AdminView() {
         {/* --- ANNOUNCEMENTS TAB --- */}
         {activeTab === "announcements" && (
           <div className="space-y-4">
-             {/* Slim Add Panel */}
              <Card className="p-4 rounded-2xl border-violet-100 shadow-sm bg-white">
               <h3 className="text-sm font-bold text-violet-900 mb-3">Post Announcement</h3>
               <div className="space-y-3">
@@ -228,18 +274,17 @@ export function AdminView() {
               </div>
             </Card>
 
-            {/* List */}
             <div className="space-y-2">
               {announcements.map(a => (
                 <div key={a._id} className="bg-white p-3 rounded-xl border border-slate-100 shadow-sm flex justify-between items-start">
                   <div>
                     <div className="flex items-center gap-2 mb-1">
-                       <Badge className={`border-0 text-[10px] h-5 px-1.5 ${
-                         a.priority === 'high' ? 'bg-red-100 text-red-700' : 
-                         a.priority === 'medium' ? 'bg-amber-100 text-amber-700' : 'bg-blue-100 text-blue-700'
-                       }`}>
-                         {a.priority}
-                       </Badge>
+                        <Badge className={`border-0 text-[10px] h-5 px-1.5 ${
+                          a.priority === 'high' ? 'bg-red-100 text-red-700' : 
+                          a.priority === 'medium' ? 'bg-amber-100 text-amber-700' : 'bg-blue-100 text-blue-700'
+                        }`}>
+                          {a.priority}
+                        </Badge>
                     </div>
                     <div className="font-bold text-slate-800 text-sm">{a.title}</div>
                     <div className="text-xs text-slate-500 mt-1 line-clamp-2">{a.message}</div>
@@ -250,6 +295,62 @@ export function AdminView() {
             </div>
           </div>
         )}
+
+        {/* --- NEW TIMETABLE SYNC TAB --- */}
+        {activeTab === "timetable" && (
+           <div className="space-y-4">
+              <Card className="p-6 rounded-2xl border-violet-100 shadow-sm bg-white">
+                <div className="flex flex-col gap-4 text-center">
+                  <div className="bg-green-50 w-12 h-12 rounded-full flex items-center justify-center mx-auto text-green-600">
+                    <FileSpreadsheet className="w-6 h-6" />
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-bold text-slate-900">Sync from Google Sheets</h3>
+                    <p className="text-xs text-slate-500 mt-1">
+                      Pull the latest schedule from the official BSCE-1B spreadsheet.
+                      This replaces all current timetable data.
+                    </p>
+                  </div>
+
+                  <Button 
+                    onClick={handleSync} 
+                    disabled={isSyncing}
+                    className="w-full bg-green-600 hover:bg-green-700 text-white"
+                  >
+                    {isSyncing ? (
+                      <>
+                        <RefreshCw className="mr-2 h-4 w-4 animate-spin" />
+                        Syncing...
+                      </>
+                    ) : (
+                      "Update Timetable Now"
+                    )}
+                  </Button>
+
+                  {/* Status Messages */}
+                  {syncStatus && (
+                    <div className={`p-3 rounded-lg flex items-center gap-2 text-xs font-medium ${
+                      syncStatus.type === 'success' 
+                        ? 'bg-green-50 text-green-700 border border-green-100' 
+                        : 'bg-red-50 text-red-700 border border-red-100'
+                    }`}>
+                      {syncStatus.type === 'success' ? (
+                        <CheckCircle2 className="w-4 h-4 shrink-0" />
+                      ) : (
+                        <AlertCircle className="w-4 h-4 shrink-0" />
+                      )}
+                      {syncStatus.msg}
+                    </div>
+                  )}
+                  
+                  <div className="text-[10px] text-slate-400 border-t pt-3 mt-1">
+                    Last update: Check Google Sheet for revision history.
+                  </div>
+                </div>
+              </Card>
+           </div>
+        )}
+
       </div>
     </>
   )

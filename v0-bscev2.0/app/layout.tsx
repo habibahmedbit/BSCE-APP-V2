@@ -36,18 +36,11 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      {/* CHANGED: 
-         1. Removed 'flex items-center justify-center' (which centered the box)
-         2. Changed background to 'bg-slate-50' so it matches the app theme everywhere 
-      */}
       <body
         className={`${geist.variable} ${geistMono.variable} font-sans antialiased bg-slate-50 min-h-screen`}
+        suppressHydrationWarning={true}
       >
-        {/* CHANGED:
-           1. Removed 'max-w-[420px]' (the phone width limit)
-           2. Removed 'shadow-2xl' and borders (no longer needed for a full screen app)
-           3. Kept 'h-[100dvh]' so the bottom nav stays pinned at the bottom
-        */}
+        
         <div className="w-full h-[100dvh] bg-slate-50 relative flex flex-col">
           
           <AuthProvider>{children}</AuthProvider>

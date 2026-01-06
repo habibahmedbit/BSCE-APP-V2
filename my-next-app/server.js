@@ -15,6 +15,7 @@ const app = express();
 // --- 2. MIDDLEWARE ---
 app.use(cors());
 app.use(express.json());
+app.use('/api/gcr', require('./routes/gcr.routes'));
 
 // --- 3. CONNECT TO DATABASE ---
 if (typeof connectDB === 'function') {
