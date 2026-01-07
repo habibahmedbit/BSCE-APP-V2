@@ -1,44 +1,51 @@
-import { NextResponse } from "next/server"
-import { cookies } from "next/headers"
-import { verifyToken } from "@/lib/auth-utils"
-import { getDatabase } from "@/lib/mongodb"
-import type { Announcement } from "@/lib/db-models"
+import { NextResponse } from "next/server";
+import { cookies } from "next/headers";
+
+// ⚠️ IMPORTANT: Forces this route to run dynamically so it doesn't cache stale data
+export const dynamic = 'force-dynamic';
 
 export async function GET() {
   try {
-    const cookieStore = await cookies()
-    const token = cookieStore.get("auth-token")?.value
+    const cookieStore = await cookies();
+    const token = cookieStore.get("auth-token")?.value;
 
-    if (!token) {
-      return NextResponse.json({ message: "Not authenticated" }, { status: 401 })
+    // Defines your Backend URL
+    // If you haven't set the env var yet, it falls back to your Render link
+    const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || "https://bsce-backend.onrender.com";
+
+    // Call the Backend API
+    const res = await fetch(`${BACKEND_URL}/api/announcements`, {
+      method: "GET",
+      headers: {
+        "Content-Type": "application/json",
+        // Pass the auth token to the backend so it knows who is asking
+        ...(token && { "Cookie": `auth-token=${token}` }),
+      },
+      cache: "no-store",
+    });
+
+    // If the backend says "Not Authenticated", we tell the frontend the same
+    if (res.status === 401) {
+        return NextResponse.json({ message: "Not authenticated" }, { status: 401 });
     }
 
-    const payload = await verifyToken(token)
-    if (!payload) {
-      return NextResponse.json({ message: "Invalid token" }, { status: 401 })
+    if (!res.ok) {
+        // If the backend route doesn't exist yet or errors, return empty list to prevent crash
+        console.error(`Backend error: ${res.status}`);
+        return NextResponse.json({ announcements: [] });
     }
 
-    const db = await getDatabase()
+    const data = await res.json();
 
-    // Get all announcements sorted by most recent
-    const announcements = (await db
-      .collection("announcements")
-      .find()
-      .sort({ createdAt: -1 })
-      .limit(10)
-      .toArray()) as Announcement[]
+    // The frontend expects the data wrapped in an object called "announcements"
+    // We check if the backend sent an array or an object and format it correctly
+    const finalData = Array.isArray(data) ? data : (data.announcements || []);
 
-    const announcementsFormatted = announcements.map((announcement) => ({
-      id: announcement._id!.toString(),
-      title: announcement.title,
-      message: announcement.message,
-      priority: announcement.priority,
-      createdAt: announcement.createdAt,
-    }))
+    return NextResponse.json({ announcements: finalData });
 
-    return NextResponse.json({ announcements: announcementsFormatted })
   } catch (error) {
-    console.error("[v0] Get announcements error:", error)
-    return NextResponse.json({ message: "Internal server error" }, { status: 500 })
+    console.error("Proxy Error:", error);
+    // Return empty list on crash so the UI simply says "No announcements" instead of breaking
+    return NextResponse.json({ announcements: [] }, { status: 500 });
   }
 }
