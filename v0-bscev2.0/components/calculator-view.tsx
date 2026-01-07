@@ -22,19 +22,19 @@ import {
 // --- 1. CONFIGURATION ---
 
 const GRADE_POINTS: Record<string, number> = {
-  "A": 4.0, "A-": 3.7, "B+": 3.3, "B": 3.0, "B-": 2.7,
-  "C+": 2.3, "C": 2.0, "C-": 1.7, "D+": 1.3, "D": 1.0, "F": 0.0
+  "A": 4.0, "A-": 3.67, "B+": 3.33, "B": 3.0, "B-": 2.67,
+  "C+": 2.33, "C": 2.0, "C-": 1.67, "D+": 1.33, "D": 1.0, "F": 0.0
 }
 
 const getGradeFromPercentage = (pct: number) => {
-  if (pct >= 87) return "A";
+  if (pct >= 86) return "A";
   if (pct >= 82) return "A-";
-  if (pct >= 77) return "B+";
-  if (pct >= 72) return "B";
-  if (pct >= 68) return "B-";
-  if (pct >= 64) return "C+";
-  if (pct >= 60) return "C";
-  if (pct >= 57) return "C-";
+  if (pct >= 78) return "B+";
+  if (pct >= 74) return "B";
+  if (pct >= 70) return "B-";
+  if (pct >= 66) return "C+";
+  if (pct >= 62) return "C";
+  if (pct >= 58) return "C-";
   if (pct >= 54) return "D+";
   if (pct >= 50) return "D";
   return "F";

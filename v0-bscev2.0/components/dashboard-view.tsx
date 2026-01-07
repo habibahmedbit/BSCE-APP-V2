@@ -37,9 +37,9 @@ export function DashboardView() {
       try {
         setLoading(true)
         const [tRes, aRes, sRes] = await Promise.all([
-          fetch("http://192.168.100.175:5000/api/admin/tasks"),
-          fetch("http://192.168.100.175:5000/api/admin/announcements"),
-          fetch("http://192.168.100.175:5000/api/schedule")
+          fetch("https://bsce-app-v2-0-backend.onrender.com/api/admin/tasks"),
+          fetch("https://bsce-app-v2-0-backend.onrender.com/api/admin/announcements"),
+          fetch("https://bsce-app-v2-0-backend.onrender.com/api/schedule")
         ])
 
         if (tRes.ok) setTasks(await tRes.json())

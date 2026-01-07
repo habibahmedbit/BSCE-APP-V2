@@ -51,8 +51,8 @@ export function AdminView() {
   // Fetch Data on Load
   const fetchData = async () => {
     try {
-      const tRes = await fetch("http://192.168.100.175:5000/api/admin/tasks")
-      const aRes = await fetch("http://192.168.100.175:5000/api/admin/announcements")
+      const tRes = await fetch("https://bsce-app-v2-0-backend.onrender.com/api/admin/tasks")
+      const aRes = await fetch("https://bsce-app-v2-0-backend.onrender.com/api/admin/announcements")
       if (tRes.ok) setTasks(await tRes.json())
       if (aRes.ok) setAnnouncements(await aRes.json())
     } catch (e) { console.error(e) }
@@ -63,7 +63,7 @@ export function AdminView() {
   // --- HANDLERS ---
   const handleAddTask = async () => {
     if (!taskTitle) return
-    await fetch("http://192.168.100.175:5000/api/admin/tasks", {
+    await fetch("https://bsce-app-v2-0-backend.onrender.com/api/admin/tasks", {
       method: "POST",
       headers: { "Content-Type": "application/json", "user-email": user?.email || "" },
       body: JSON.stringify({ 
@@ -80,7 +80,7 @@ export function AdminView() {
 
   const handleAddAnnounce = async () => {
     if (!annTitle || !annMsg) return
-    await fetch("http://192.168.100.175:5000/api/admin/announcements", {
+    await fetch("https://bsce-app-v2-0-backend.onrender.com/api/admin/announcements", {
       method: "POST",
       headers: { "Content-Type": "application/json", "user-email": user?.email || "" },
       body: JSON.stringify({ 
@@ -94,7 +94,7 @@ export function AdminView() {
   }
 
   const handleDelete = async (endpoint: string, id: string) => {
-    await fetch(`http://192.168.100.175:5000/api/admin/${endpoint}/${id}`, {
+    await fetch(`https://bsce-app-v2-0-backend.onrender.com/api/admin/${endpoint}/${id}`, {
       method: "DELETE",
       headers: { "user-email": user?.email || "" }
     })
@@ -112,7 +112,7 @@ export function AdminView() {
 
     try {
       // ⚠️ Make sure this URL matches your backend IP
-      const res = await fetch("http://192.168.100.175:5000/api/sync/timetable", {
+      const res = await fetch("https://bsce-app-v2-0-backend.onrender.com/api/sync/timetable", {
         method: "POST",
       })
 

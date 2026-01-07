@@ -48,7 +48,7 @@ export function TimetableView() {
   const fetchClasses = async () => {
     setLoading(true)
     try {
-      const res = await fetch("http://192.168.100.175:5000/api/schedule")
+      const res = await fetch("https://bsce-app-v2-0-backend.onrender.com/api/schedule")
       const allData: ClassSession[] = await res.json()
       
       const filteredData = allData.filter((item) => 

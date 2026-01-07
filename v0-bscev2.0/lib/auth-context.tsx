@@ -37,7 +37,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const login = async (email: string, pass: string, name?: string) => {
     
     // IMPORTANT: Make sure this URL matches your backend port (5000)
-    const response = await fetch("http://192.168.100.175:5000/api/auth/login", {
+    const response = await fetch("https://bsce-app-v2-0-backend.onrender.com/api/auth/login", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ email, password: pass, name }),
