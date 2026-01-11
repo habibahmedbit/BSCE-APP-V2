@@ -22,13 +22,33 @@ self.addEventListener("push", (event) => {
 
   const options = {
     body: payload.body,
-    icon: "/icon.png", 
-    badge: "/badge.png",       
-    vibrate: [100, 50, 100],
     
-    // IMPORTANT: Pass the URL from backend to the notification
+    // Ensure these files exist in your public folder!
+    icon: "/icon-192x192.png", 
+    badge: "/badge-72x72.png", // Small monochrome icon for the status bar
+    
+    // ⬇️ SILENT MODE CONFIGURATION ⬇️
+    vibrate: [],         // Empty array = No vibration (Prevents "Heads-up" popup on Android)
+    silent: true,        // Hints to the browser to be quiet
+    interaction: false,  // Tells browser this doesn't require immediate user attention
+    
+    // Grouping
+    tag: 'announcement', // Overwrites previous msg if they stack up (keeps tray clean)
+    renotify: false,     // False = Don't buzz again if the tag is the same
+    
+    // View Details Button (Optional, you can keep or remove)
+    actions: [
+      {
+        action: 'explore',
+        title: 'View Details',
+      },
+    ],
+
+    // Pass backend URL to the click handler
     data: {
-      url: payload.url || "/", // Default to home if no URL provided
+      url: payload.url || "/", 
+      dateOfArrival: Date.now(),
+      primaryKey: '2'
     },
   }
 
@@ -37,27 +57,25 @@ self.addEventListener("push", (event) => {
 
 // --- 2. HANDLE NOTIFICATION CLICK ---
 self.addEventListener("notificationclick", (event) => {
-  console.log("[Service Worker] Notification clicked")
+  console.log("[Service Worker] Notification clicked. Action:", event.action)
   event.notification.close() // Close the notification
 
-  // Retrieve the URL we saved earlier
   const urlToOpen = event.notification.data?.url || "/"
 
   event.waitUntil(
     clients.matchAll({ type: "window", includeUncontrolled: true }).then((clientList) => {
-      // A. If the app is already open, focus it and navigate to the link
+      // A. If app is open, focus it
       for (const client of clientList) {
         if (client.url.includes(self.location.origin) && "focus" in client) {
           return client.focus().then(() => {
-             // If supported, navigate the existing tab to the new URL
              if ("navigate" in client) {
-                return client.navigate(urlToOpen)
+               return client.navigate(urlToOpen)
              }
           })
         }
       }
       
-      // B. If app is not open, open a new window
+      // B. If app is closed, open new window
       if (clients.openWindow) {
         return clients.openWindow(urlToOpen)
       }

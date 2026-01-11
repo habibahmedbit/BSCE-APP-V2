@@ -4,12 +4,14 @@ import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
 import { useAuth } from "@/lib/auth-context"
 import { Calendar, Shield, Settings } from "lucide-react"
-import { GcrView } from "@/components/gcr-view" // <--- 1. Import this
+import { GcrView } from "@/components/gcr-view"
 
 // --- COMPONENTS ---
 import { BottomNav } from "@/components/bottom-nav"
 import { SideNav } from "@/components/side-nav"
 import { AnimatedHamburger } from "@/components/ui/animated-hamburger"
+// 1. IMPORT THE BUTTON HERE
+import { NotificationPermission } from "@/components/NotificationPermission" 
 
 // --- VIEWS ---
 import { DashboardView } from "@/components/dashboard-view"
@@ -42,10 +44,16 @@ export default function Home() {
         return {
           title: `Hey, ${user.name?.split(" ")[0]}!`,
           subtitle: "Here's what's happening today",
-          // The "Avatar" circle on the right
+          // 2. UPDATED THIS SECTION
           right: (
-            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-violet-100 text-violet-600 font-bold shadow-sm">
-              {user.name?.[0]?.toUpperCase()}
+            <div className="flex items-center gap-2">
+              {/* Notification Button sits here */}
+              <NotificationPermission />
+              
+              {/* User Avatar */}
+              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-violet-100 text-violet-600 font-bold shadow-sm">
+                {user.name?.[0]?.toUpperCase()}
+              </div>
             </div>
           )
         }
@@ -67,7 +75,6 @@ export default function Home() {
           subtitle: "App preferences",
           right: <Settings className="h-6 w-6 text-slate-400" />
         }
-      // Default fallback for other views
       default:
         return {
           title: activeView.charAt(0).toUpperCase() + activeView.slice(1),
@@ -83,7 +90,6 @@ export default function Home() {
     <div className="relative min-h-screen w-full bg-slate-50">
       
       {/* --- 1. GLOBAL STICKY HEADER --- */}
-      {/* This replaces the fixed hamburger button. It stays at the top. */}
       <header className="sticky top-0 z-30 flex items-center justify-between bg-slate-50/90 px-4 py-4 backdrop-blur-md transition-all">
         
         {/* LEFT: Hamburger + Text */}
@@ -105,7 +111,7 @@ export default function Home() {
           </div>
         </div>
 
-        {/* RIGHT: Dynamic Icon (Avatar, Calendar, etc.) */}
+        {/* RIGHT: Dynamic Icon (Now includes Notification Button) */}
         <div className="animate-in fade-in zoom-in duration-300">
            {header.right}
         </div>
@@ -120,16 +126,12 @@ export default function Home() {
       />
 
       {/* --- 3. MAIN CONTENT --- */}
-      {/* Removed 'pt-20' because the header is now part of the flow (sticky).
-         We only need 'pb-28' to avoid the bottom nav.
-      */}
       <main className="w-full px-4 pb-28">
          {activeView === "dashboard" && <DashboardView />}
          {activeView === "timetable" && <TimetableView />}
          {activeView === "admin" && user.role === "admin" && <AdminView />}
          {activeView === "settings" && <SettingsView />}
          
-         {/* Tools Views */}
          {activeView === "calculator" && <CalculatorView />}
          {activeView === "faculty" && <FacultyView />}
          {activeView === "gcr" && <GcrView />}
