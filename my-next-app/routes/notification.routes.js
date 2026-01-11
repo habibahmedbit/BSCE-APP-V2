@@ -5,6 +5,7 @@ const router = express.Router();
 
 // Configure web-push with your keys
 webpush.setVapidDetails(
+  process.env.VAPID_SUBJECT,
   process.env.MAILTO_URL,
   process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY,
   process.env.VAPID_PRIVATE_KEY
