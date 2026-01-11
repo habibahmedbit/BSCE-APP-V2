@@ -11,7 +11,6 @@ import { BottomNav } from "@/components/bottom-nav"
 import { SideNav } from "@/components/side-nav"
 import { AnimatedHamburger } from "@/components/ui/animated-hamburger"
 // 1. IMPORT THE BUTTON HERE
-import { NotificationPermission } from "@/components/NotificationPermission" 
 
 // --- VIEWS ---
 import { DashboardView } from "@/components/dashboard-view"
@@ -48,7 +47,6 @@ export default function Home() {
           right: (
             <div className="flex items-center gap-2">
               {/* Notification Button sits here */}
-              <NotificationPermission />
               
               {/* User Avatar */}
               <div className="flex h-10 w-10 items-center justify-center rounded-full bg-violet-100 text-violet-600 font-bold shadow-sm">

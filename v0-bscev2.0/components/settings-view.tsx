@@ -3,154 +3,201 @@
 import { useState, useEffect } from "react"
 import { Card } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
-import { Settings, User, Bell, LogOut, BellRing } from "lucide-react"
+import { User, LogOut, BellRing, RefreshCw, AlertCircle, Loader2, Bell } from "lucide-react"
 import { useAuth } from "@/lib/auth-context"
 import { Badge } from "@/components/ui/badge"
-import { registerServiceWorker, subscribeToPushNotifications, sendNotificationToServer } from "@/lib/notification-utils"
+import { registerServiceWorker, subscribeUserToPush } from "@/lib/push-service"
 
-// --- CSS TO HIDE SCROLLBARS ---
 const hideScrollbarStyle = `
-  .no-scrollbar::-webkit-scrollbar {
-    display: none;
-  }
-  .no-scrollbar {
-    -ms-overflow-style: none;  /* IE and Edge */
-    scrollbar-width: none;  /* Firefox */
-  }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 `
 
 export function SettingsView() {
   const { user, logout } = useAuth()
-  const [notificationsEnabled, setNotificationsEnabled] = useState(false)
-  const [isEnabling, setIsEnabling] = useState(false)
+  const [isSubscribed, setIsSubscribed] = useState(false) // 🟢 New State: Tracks REAL connection
+  const [permission, setPermission] = useState<NotificationPermission>("default")
+  const [loading, setLoading] = useState(false)
+  const [errorMsg, setErrorMsg] = useState<string | null>(null)
+  const [showBlockHelp, setShowBlockHelp] = useState(false)
 
+  // 1. Check for BOTH Permission AND Actual Subscription on load
   useEffect(() => {
-    checkNotificationStatus()
+    if (typeof window !== "undefined" && "Notification" in window) {
+      setPermission(Notification.permission)
+      checkSubscriptionStatus()
+    }
   }, [])
 
-  const checkNotificationStatus = async () => {
-    if (!("Notification" in window)) {
-      return
+  const checkSubscriptionStatus = async () => {
+    try {
+      const registration = await navigator.serviceWorker.getRegistration();
+      if (!registration) {
+        setIsSubscribed(false);
+        return;
+      }
+      const subscription = await registration.pushManager.getSubscription();
+      // Only true if we actually have a subscription object
+      setIsSubscribed(!!subscription);
+    } catch (error) {
+      console.error("Error checking subscription:", error);
+      setIsSubscribed(false);
     }
-    setNotificationsEnabled(Notification.permission === "granted")
   }
 
   const handleEnableNotifications = async () => {
-    setIsEnabling(true)
+    if (Notification.permission === 'denied') {
+      setShowBlockHelp(true)
+      return
+    }
+
+    setLoading(true)
+    setErrorMsg(null)
 
     try {
-      const registration = await registerServiceWorker()
-      if (!registration) {
-        alert("Service workers are not supported in your browser")
-        setIsEnabling(false)
-        return
+      if (!process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY) {
+        throw new Error("System Error: VAPID Public Key is missing.")
       }
 
-      const subscription = await subscribeToPushNotifications(registration)
-      if (!subscription) {
-        alert("Failed to subscribe to notifications. Please check your browser settings.")
-        setIsEnabling(false)
-        return
-      }
+      await registerServiceWorker()
+      
+      const result = await Notification.requestPermission()
+      setPermission(result)
 
-      const success = await sendNotificationToServer(subscription)
-      if (success) {
-        setNotificationsEnabled(true)
-        alert("Notifications enabled successfully!")
-      } else {
-        alert("Failed to save notification settings")
+      if (result === 'granted') {
+        await subscribeUserToPush()
+        setIsSubscribed(true) // ✅ Manually set true on success
+      } else if (result === 'denied') {
+        setShowBlockHelp(true)
       }
-    } catch (error) {
-      console.error("[v0] Enable notifications error:", error)
-      alert("An error occurred while enabling notifications")
+    } catch (err: any) {
+      console.error(err)
+      setErrorMsg(err.message || "Connection failed. Please try again.")
+      setIsSubscribed(false)
     } finally {
-      setIsEnabling(false)
+      setLoading(false)
+    }
+  }
+
+  const handleHardReset = async () => {
+    if (!confirm("This will fully reset your notification settings and reload the app. Continue?")) return
+    
+    setLoading(true)
+    try {
+      const reg = await navigator.serviceWorker.ready
+      const sub = await reg.pushManager.getSubscription()
+      if (sub) await sub.unsubscribe()
+
+      const registrations = await navigator.serviceWorker.getRegistrations()
+      for (const registration of registrations) {
+        await registration.unregister()
+      }
+
+      alert("Reset Complete. Reloading...")
+      window.location.reload() 
+    } catch (e) {
+      alert("Could not reset automatically. Please clear site data manually.")
+    } finally {
+      setLoading(false)
     }
   }
 
   return (
     <>
-      {/* 1. Inject Styles */}
       <style>{hideScrollbarStyle}</style>
 
-      {/* 2. Update Container: Added "no-scrollbar" to existing classes */}
-      <div className="h-full overflow-y-auto p-4 space-y-6 no-scrollbar">
-        {/* Header */}
-       
-
-        {/* User Card */}
-        <Card className="p-5 rounded-3xl border-violet-100 shadow-sm bg-gradient-to-br from-violet-50 to-purple-50">
-          <div className="flex items-start justify-between mb-2">
-            <div className="flex-1">
-              <h3 className="text-lg font-bold text-violet-900">{user?.name}</h3>
-              <p className="text-sm text-violet-600 mt-1">{user?.email}</p>
+      <div className="h-full overflow-y-auto p-4 no-scrollbar pb-20 flex flex-col items-center">
+        
+        <div className="w-full max-w-md space-y-6">
+          
+          <Card className="p-5 rounded-3xl border-violet-100 shadow-sm bg-gradient-to-br from-violet-50 to-white text-center relative overflow-hidden">
+            <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-violet-400 to-purple-400"></div>
+            
+            <div className="w-20 h-20 bg-violet-100 rounded-full flex items-center justify-center mx-auto mb-4 border-4 border-white shadow-sm">
+               <User className="w-10 h-10 text-violet-600" />
             </div>
+
+            <h3 className="text-xl font-bold text-violet-900">{user?.name}</h3>
+            <p className="text-sm text-violet-600 mb-3">{user?.email}</p>
+            
             {user?.role === "admin" && (
-              <Badge className="bg-amber-100 text-amber-700 text-xs border-0 px-2 py-1">Admin</Badge>
+              <Badge className="bg-amber-100 text-amber-700 text-xs border-0 px-3 py-1 rounded-full mx-auto">
+                Administrator
+              </Badge>
             )}
-          </div>
-        </Card>
-
-        <div className="space-y-4">
-          {/* Profile Section */}
-          <Card className="p-5 rounded-3xl border-violet-100 shadow-sm">
-            <div className="flex items-center gap-3 mb-3">
-              <div className="w-10 h-10 bg-violet-100 rounded-2xl flex items-center justify-center flex-shrink-0">
-                <User className="w-5 h-5 text-violet-600" />
-              </div>
-              <h3 className="text-base font-bold text-violet-900">Profile</h3>
-            </div>
-            <p className="text-slate-500 mb-4 text-sm leading-relaxed">
-              Update your personal information and student details.
-            </p>
-            <Button className="w-full bg-violet-600 hover:bg-violet-700 text-white rounded-2xl text-sm py-6 shadow-violet-200 shadow-lg">
-              Edit Profile
-            </Button>
           </Card>
 
-          {/* Notifications Section */}
-          <Card className="p-5 rounded-3xl border-violet-100 shadow-sm">
-            <div className="flex items-center gap-3 mb-3">
-              <div className="w-10 h-10 bg-purple-100 rounded-2xl flex items-center justify-center flex-shrink-0">
-                <Bell className="w-5 h-5 text-purple-600" />
+          <Card className="p-6 rounded-3xl border-violet-100 shadow-sm text-center">
+            
+            <div className={`w-14 h-14 rounded-2xl flex items-center justify-center mx-auto mb-4 transition-colors ${isSubscribed ? 'bg-green-100' : 'bg-purple-100'}`}>
+              <Bell className={`w-7 h-7 ${isSubscribed ? 'text-green-600' : 'text-purple-600'}`} />
+            </div>
+
+            <h3 className="text-lg font-bold text-violet-900 mb-2">Push Notifications</h3>
+            <p className="text-slate-500 mb-6 text-sm px-4">
+              {isSubscribed 
+                ? "You are all set! You will receive updates for new tasks and announcements."
+                : "Enable notifications to stay updated with new tasks and announcements."}
+            </p>
+
+            {/* 🟢 LOGIC CHANGE: Only show "Active" if ACTUALLY subscribed */}
+            {isSubscribed ? (
+              <div className="bg-green-50 border border-green-200 rounded-2xl p-4 flex items-center justify-center gap-2 mb-6">
+                  <BellRing className="w-5 h-5 text-green-600" />
+                  <span className="text-green-700 font-medium">Active</span>
               </div>
-              <div className="flex-1">
-                <h3 className="text-base font-bold text-violet-900">Push Notifications</h3>
-                {notificationsEnabled && (
-                  <p className="text-xs text-green-600 flex items-center gap-1 mt-1 font-medium">
-                    <BellRing className="w-3 h-3" />
-                    Active
-                  </p>
+            ) : (
+              <div className="space-y-4 mb-6">
+                <Button
+                  onClick={handleEnableNotifications}
+                  disabled={loading}
+                  className="w-full bg-violet-600 hover:bg-violet-700 text-white rounded-2xl text-base py-6 shadow-violet-200 shadow-xl transition-transform active:scale-95"
+                >
+                  {loading ? <Loader2 className="w-5 h-5 animate-spin mr-2" /> : "Enable Notifications"}
+                </Button>
+                
+                {errorMsg && (
+                   <p className="text-xs text-red-500 bg-red-50 p-2 rounded-lg">{errorMsg}</p>
                 )}
               </div>
-            </div>
-            <p className="text-slate-500 mb-4 text-sm leading-relaxed">
-              Get notified about new tasks and announcements.
-            </p>
-            {!notificationsEnabled ? (
-              <Button
-                onClick={handleEnableNotifications}
-                disabled={isEnabling}
-                className="w-full bg-purple-600 hover:bg-purple-700 text-white rounded-2xl text-sm py-6 shadow-purple-200 shadow-lg"
-              >
-                {isEnabling ? "Enabling..." : "Enable Notifications"}
-              </Button>
-            ) : (
-              <div className="bg-green-50 border border-green-200 rounded-2xl p-4 text-center">
-                <p className="text-sm text-green-700 font-medium">Notifications are active</p>
+            )}
+
+            {showBlockHelp && (
+              <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 text-xs text-amber-900 text-left mb-6">
+                <p className="font-bold flex items-center gap-2 mb-2">
+                  <AlertCircle className="w-4 h-4" /> Permission Blocked
+                </p>
+                <p className="mb-2">Your browser is blocking notifications.</p>
+                <ol className="list-decimal ml-4 space-y-1 opacity-90">
+                  <li>Tap the 🔒 <b>Lock Icon</b> in the address bar.</li>
+                  <li>Tap <b>Permissions</b>.</li>
+                  <li>Click <b>Reset permissions</b>.</li>
+                </ol>
               </div>
             )}
+
+            <div className="pt-6 border-t border-slate-100">
+               <Button 
+                  onClick={handleHardReset}
+                  disabled={loading}
+                  variant="ghost"
+                  className="text-slate-400 hover:text-red-500 hover:bg-red-50 text-xs h-auto py-2 px-4 rounded-full transition-colors"
+               >
+                  <RefreshCw className="w-3 h-3 mr-2" />
+                  Troubleshoot: Reset Settings
+               </Button>
+            </div>
           </Card>
 
-          {/* Logout Button */}
           <Button
             onClick={logout}
-            variant="destructive"
-            className="w-full py-6 rounded-2xl text-lg bg-red-50 text-red-600 hover:bg-red-100 border border-red-200 mt-4"
+            variant="outline"
+            className="w-full py-6 rounded-2xl text-lg text-red-500 border-red-100 hover:bg-red-50 hover:border-red-200 bg-white"
           >
             <LogOut className="w-5 h-5 mr-2" />
             Sign Out
           </Button>
+
         </div>
       </div>
     </>
