@@ -3,10 +3,8 @@ const webpush = require("web-push");
 const Subscription = require("../models/Subscription");
 const router = express.Router();
 
-// Configure web-push with your keys
 webpush.setVapidDetails(
-  process.env.VAPID_SUBJECT,
-  process.env.MAILTO_URL,
+  "mailto:habibahmed1928@gmail.com", 
   process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY,
   process.env.VAPID_PRIVATE_KEY
 );
@@ -29,6 +27,4 @@ router.post("/subscribe", async (req, res) => {
   }
 });
 
-// 2. Helper function to send notifications (We will call this later from other files)
-// We don't export a route for this, we export the function itself.
 module.exports = { router, webpush, Subscription };
