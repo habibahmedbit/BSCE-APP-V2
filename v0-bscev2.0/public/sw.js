@@ -29,12 +29,12 @@ self.addEventListener("push", (event) => {
     
     // ⬇️ SILENT MODE CONFIGURATION ⬇️
     vibrate: [],         // Empty array = No vibration (Prevents "Heads-up" popup on Android)
-    silent: true,        // Hints to the browser to be quiet
+    silent: false,        // Hints to the browser to be quiet
     interaction: false,  // Tells browser this doesn't require immediate user attention
     
     // Grouping
     tag: 'announcement', // Overwrites previous msg if they stack up (keeps tray clean)
-    renotify: false,     // False = Don't buzz again if the tag is the same
+    renotify: true,     // False = Don't buzz again if the tag is the same
     
     // View Details Button (Optional, you can keep or remove)
     actions: [
