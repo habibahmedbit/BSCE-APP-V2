@@ -72,27 +72,28 @@ export function TimetableView() {
         
         {/* Sticky Header */}
         <div className="sticky top-0 z-10 bg-slate-50 pb-2 pt-2">
-          <div className="flex items-center justify-between mb-4">
-            
-          </div>
-
-          {/* Day Selector (Horizontal scroll also hidden) */}
-          {/* CHANGED: Added 'justify-center' to align buttons in the middle */}
-          <div className="flex gap-2 overflow-x-auto pb-2 no-scrollbar justify-center">
+          
+          {/* Day Selector (FIXED FOR MOBILE) */}
+          {/* Changed: 'justify-between' to spread them out, removed fixed width scrolling constraints */}
+          <div className="flex gap-2 justify-between px-1"> 
             {days.map((day, index) => {
               const isSelected = selectedDay === day
               return (
                 <button
                   key={day}
                   onClick={() => setSelectedDay(day)}
-                  className={`flex flex-col items-center justify-center min-w-[4rem] h-16 rounded-2xl transition-all duration-200 flex-shrink-0 ${
+                  // CHANGED CLASSNAME BELOW:
+                  // 1. Removed 'min-w-[4rem]' (This was forcing them to be too wide)
+                  // 2. Added 'flex-1' (Makes them share space equally)
+                  // 3. Added 'min-w-0' (Allows them to shrink below their content size if absolutely needed)
+                  className={`flex flex-col items-center justify-center h-16 rounded-2xl transition-all duration-200 flex-1 min-w-0 ${
                     isSelected
                       ? "bg-violet-600 text-white shadow-lg shadow-violet-200 scale-105"
                       : "bg-white text-slate-400 border border-slate-100 hover:border-violet-200"
                   }`}
                 >
-                  <span className="text-xs font-medium uppercase tracking-wider">{shortDays[index]}</span>
-                  <span className={`text-lg font-bold ${isSelected ? "text-white" : "text-slate-700"}`}>
+                  <span className="text-[10px] font-medium uppercase tracking-wider">{shortDays[index]}</span>
+                  <span className={`text-lg font-bold leading-none mt-1 ${isSelected ? "text-white" : "text-slate-700"}`}>
                     {index + 1}
                   </span>
                 </button>
@@ -100,7 +101,7 @@ export function TimetableView() {
             })}
           </div>
 
-          <div className="flex items-center justify-between mt-2">
+          <div className="flex items-center justify-between mt-4 px-1">
             <h2 className="text-lg font-semibold text-slate-900">{selectedDay}'s Classes</h2>
             <span className="text-xs font-medium text-slate-500 bg-slate-100 px-2 py-1 rounded-full">
               {classes.length} Classes
@@ -109,7 +110,7 @@ export function TimetableView() {
         </div>
 
         {/* Class List */}
-        <div className="pt-2 pb-24"> 
+        <div className="pt-2 pb-24 px-1"> 
           {loading ? (
             <div className="py-12 text-center text-slate-400">Loading schedule...</div>
           ) : classes.length > 0 ? (
