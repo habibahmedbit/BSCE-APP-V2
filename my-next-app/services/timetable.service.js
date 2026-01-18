@@ -24,13 +24,11 @@ async function fetchBSCE1BAllDays() {
             const parsed = JSON.parse(data);
             const rows = parsed.table.rows;
 
-            // --- DEBUG 1: FIND THE TIME ROW ---
-            // We search for a row that has a time format like "08:00" or "8:00"
+            
             let timeRowIndex = -1;
             rows.forEach((row, index) => {
-                if (index > 5) return; // Optimization: Time row is usually near the top
+                if (index > 5) return; 
                 const rowStr = JSON.stringify(row);
-                // Look for patterns like "08:00" or "09:00" or "8:30"
                 if (rowStr.includes(":00") || rowStr.includes(":30") || rowStr.includes(":50")) {
                     timeRowIndex = index;
                 }
@@ -38,15 +36,13 @@ async function fetchBSCE1BAllDays() {
 
             if (timeRowIndex === -1) {
                 console.log(`[${day}] WARNING: Could not find a row with times! using default index 2.`);
-                timeRowIndex = 2; // Fallback
+                timeRowIndex = 2; 
             } else {
                 console.log(`[${day}] Found Times at Row Index: ${timeRowIndex}`);
             }
 
-            // Get Raw Times
             const rawTimes = rows[timeRowIndex].c.map(c => c?.v || "");
             
-            // Fill Forward Times
             let lastValidTime = "";
             const slotTimes = rawTimes.map(t => {
                 if (t && typeof t === "string" && (t.includes("-") || t.includes(":"))) {
@@ -56,10 +52,10 @@ async function fetchBSCE1BAllDays() {
                 return lastValidTime;
             });
 
-            console.log(`[${day}] Times detected:`, slotTimes.slice(0, 5)); // Log first 5 times to check
+            console.log(`[${day}] Times detected:`, slotTimes.slice(0, 5)); 
 
             rows.forEach((row, rowIndex) => {
-                if (rowIndex <= timeRowIndex + 1) return; // Skip headers
+                if (rowIndex <= timeRowIndex + 1) return;
 
                 const venue = row.c[0]?.v || "Unknown Venue";
 
@@ -69,30 +65,23 @@ async function fetchBSCE1BAllDays() {
                     if (cell.v.includes("BSCE-2B")) {
                         const cellText = cell.v;
                         
-                        // --- DEBUG 2: INSTRUCTOR EXTRACTION ---
-                        // 1. Split by Class Name
                         const parts = cellText.split("BSCE-2B");
                         let instructor = "";
-                        let subject = parts[0].trim(); // Everything before BSCE-2B
+                        let subject = parts[0].trim(); 
 
                         if (parts.length > 1) {
-                            let rawRightSide = parts[1]; // " + BSEE-1C Ms. Tahira"
-                            
-                            // 2. Remove other class codes like "+ BSEE-1C"
-                            // This Regex removes " + BXXX-1X" patterns
+                            let rawRightSide = parts[1]; 
                             rawRightSide = rawRightSide.replace(/\+\s*[A-Z]{3,4}-[0-9][A-Z]\s*/g, "");
                             
-                            // 3. Clean up
                             instructor = rawRightSide.trim();
                         }
 
-                        // Log if we are missing the instructor
                         if (!instructor) console.log(`[Parser] Failed to extract instructor from: "${cellText}"`);
 
                         allSchedule.push({
                             day,
                             venue,
-                            time: slotTimes[colIndex] || "Unknown", // The mapped time
+                            time: slotTimes[colIndex] || "Unknown", 
                             instructor: instructor,
                             details: cellText,
                             updatedAt: new Date()
@@ -105,7 +94,6 @@ async function fetchBSCE1BAllDays() {
             console.error(`Failed to fetch ${day}`, err.message);
         }
     }
-
     console.log(`--- FETCH COMPLETE. Found ${allSchedule.length} entries ---`);
     return allSchedule;
 }

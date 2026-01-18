@@ -11,7 +11,6 @@ const initScheduler = () => {
     console.log("running daily deadline check...");
     
     try {
-      // 1. Calculate "Tomorrow"
       const today = new Date();
       const tomorrow = new Date(today);
       tomorrow.setDate(today.getDate() + 1);
@@ -19,7 +18,6 @@ const initScheduler = () => {
       const startOfTomorrow = new Date(tomorrow.setHours(0,0,0,0));
       const endOfTomorrow = new Date(tomorrow.setHours(23,59,59,999));
 
-      // 2. Find tasks due tomorrow using YOUR field name 'deadline'
       const upcomingTasks = await Task.find({
         deadline: {
           $gte: startOfTomorrow,
