@@ -1,13 +1,10 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { Plus, Trash2, Copy, Check, BookOpen, User, Loader2 } from "lucide-react"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
+import { Copy, Check, BookOpen, User, Loader2 } from "lucide-react"
 import { Card } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 
-// Type Definition
 interface GcrCode {
   _id: string;
   subject: string;
@@ -20,11 +17,6 @@ export function GcrView() {
   const [codes, setCodes] = useState<GcrCode[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [copiedId, setCopiedId] = useState<string | null>(null)
-
-  // Form State
-  const [isAdding, setIsAdding] = useState(false)
-  const [formData, setFormData] = useState({ subject: "", code: "", teacher: "" })
-  const [isSaving, setIsSaving] = useState(false)
 
   useEffect(() => {
     fetchCodes()
@@ -44,32 +36,6 @@ export function GcrView() {
     }
   }
 
-  const handleSave = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setIsSaving(true)
-    try {
-      const res = await fetch("/api/gcr", {
-        method: "POST",
-        body: JSON.stringify(formData)
-      })
-      if (res.ok) {
-        await fetchCodes() // Refresh list
-        setFormData({ subject: "", code: "", teacher: "" })
-        setIsAdding(false)
-      }
-    } catch (error) {
-      alert("Failed to save code")
-    } finally {
-      setIsSaving(false)
-    }
-  }
-
-  const handleDelete = async (id: string) => {
-    if(!confirm("Delete this code?")) return;
-    setCodes(codes.filter(c => c._id !== id)) // Optimistic update
-    await fetch("/api/gcr?id=" + id, { method: "DELETE" })
-  }
-
   const copyCode = (code: string, id: string) => {
     navigator.clipboard.writeText(code)
     setCopiedId(id)
@@ -83,54 +49,26 @@ export function GcrView() {
           <h2 className="text-2xl font-bold tracking-tight">Classroom Codes</h2>
           <p className="text-slate-500">Access codes for all your subjects</p>
         </div>
-        <Button onClick={() => setIsAdding(!isAdding)} className="bg-blue-600 hover:bg-blue-700">
-          {isAdding ? "Close Form" : "Add New Code"}
-        </Button>
       </div>
 
-      {/* Add Form */}
-      {isAdding && (
-        <Card className="p-6 border-blue-100 bg-blue-50/30 animate-in slide-in-from-top-4">
-          <form onSubmit={handleSave} className="grid gap-4 md:grid-cols-3">
-            <Input 
-              placeholder="Subject (e.g. Calculus)" 
-              value={formData.subject}
-              onChange={e => setFormData({...formData, subject: e.target.value})}
-              required 
-              className="bg-white"
-            />
-            <Input 
-              placeholder="Teacher Name" 
-              value={formData.teacher}
-              onChange={e => setFormData({...formData, teacher: e.target.value})}
-              className="bg-white"
-            />
-            <div className="flex gap-2">
-              <Input 
-                placeholder="Class Code" 
-                value={formData.code}
-                onChange={e => setFormData({...formData, code: e.target.value})}
-                required 
-                className="bg-white"
-              />
-              <Button type="submit" disabled={isSaving}>
-                {isSaving ? <Loader2 className="animate-spin h-4 w-4" /> : <Plus className="h-4 w-4" />}
-              </Button>
-            </div>
-          </form>
-        </Card>
-      )}
-
-      {/* Loading State */}
       {isLoading && <div className="text-center py-10"><Loader2 className="h-8 w-8 animate-spin mx-auto text-blue-500"/></div>}
 
-      {/* Grid View */}
+      {!isLoading && codes.length === 0 && (
+        <div className="flex flex-col items-center justify-center py-16 text-center bg-slate-50 rounded-lg border border-slate-100 border-dashed">
+            <div className="bg-white p-4 rounded-full shadow-sm mb-3">
+                <BookOpen className="h-10 w-10 text-slate-300" />
+            </div>
+            <h3 className="text-lg font-medium text-slate-900">No Classroom Codes Yet</h3>
+            <p className="text-slate-500 max-w-sm mt-2">
+                The admin hasn't posted any classroom codes yet. Please check back later!
+            </p>
+        </div>
+      )}
+
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         {!isLoading && codes.map((item) => (
           <Card key={item._id} className="group relative overflow-hidden border-slate-200 hover:border-blue-300 transition-all hover:shadow-lg">
             <div className="p-5 space-y-4">
-              
-              {/* Header */}
               <div className="flex justify-between items-start">
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
@@ -151,9 +89,8 @@ export function GcrView() {
                 </Badge>
               </div>
 
-              {/* Code Box */}
               <div 
-                className="bg-slate-50 border border-slate-100 rounded-lg p-3 flex items-center justify-between cursor-pointer group-hover:bg-blue-50 group-hover:border-blue-100 transition-colors"
+                className="bg-slate-5 border border-slate-100 rounded-lg p-3 flex items-center justify-between cursor-pointer group-hover:bg-blue-50 group-hover:border-blue-100 transition-colors"
                 onClick={() => copyCode(item.code, item._id)}
               >
                 <code className="text-lg font-bold text-slate-700 tracking-wider">
@@ -166,14 +103,6 @@ export function GcrView() {
                 )}
               </div>
             </div>
-
-            {/* Delete Button (Visible on Hover) */}
-            <button 
-              onClick={() => handleDelete(item._id)}
-              className="absolute top-2 right-2 p-2 bg-white/80 rounded-full text-slate-300 opacity-0 group-hover:opacity-100 hover:text-red-500 transition-all"
-            >
-              <Trash2 className="h-4 w-4" />
-            </button>
           </Card>
         ))}
       </div>

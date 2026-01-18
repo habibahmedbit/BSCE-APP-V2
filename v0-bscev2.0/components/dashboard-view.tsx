@@ -3,9 +3,7 @@
 import { useEffect, useState, useRef } from "react"
 import { useAuth } from "@/lib/auth-context"
 import { Bell, CheckSquare, Calendar, AlertCircle, Clock, MapPin } from "lucide-react"
-// IMPORT THE CSS MODULE
 import styles from "./DashboardView.module.css"
-
 
 // --- HELPER: TIME PARSER ---
 const parseTime = (timeStr: string) => {
@@ -53,7 +51,6 @@ export function DashboardView() {
     fetchHomeData()
   }, [])
 
-
   useEffect(() => {
     if (!nextClass) return
     const timer = setInterval(() => {
@@ -71,30 +68,21 @@ export function DashboardView() {
   }, [nextClass])
 
   useEffect(() => {
-  const handleSpotlight = (event: MouseEvent) => {
-    const cardElement = timerCardRef.current;
-    if (!cardElement || !cardElement.contains(event.target as Node)) return; // Only run if mouse is over the card
-
-    const rect = cardElement.getBoundingClientRect();
-    const x = event.clientX - rect.left;
-    const y = event.clientY - rect.top;
-
-    // Debugging log
-    console.log('Mouse position:', x, y);
-
-    cardElement.style.setProperty('--spotlight-x', `${x}px`);
-    cardElement.style.setProperty('--spotlight-y', `${y}px`);
-  };
-
-  // Attach to document for global capture
-  document.addEventListener('mousemove', handleSpotlight);
-  return () => {
-    document.removeEventListener('mousemove', handleSpotlight);
-  };
-}, []); // Empty dependency array is fine since it runs once on mount
+    const handleSpotlight = (event: MouseEvent) => {
+      const cardElement = timerCardRef.current;
+      if (!cardElement || !cardElement.contains(event.target as Node)) return;
+      const rect = cardElement.getBoundingClientRect();
+      const x = event.clientX - rect.left;
+      const y = event.clientY - rect.top;
+      cardElement.style.setProperty('--spotlight-x', `${x}px`);
+      cardElement.style.setProperty('--spotlight-y', `${y}px`);
+    };
+    document.addEventListener('mousemove', handleSpotlight);
+    return () => { document.removeEventListener('mousemove', handleSpotlight); };
+  }, []);
 
   const findNextClass = (schedule: any[]) => {
-    const daysMap: {[key: string]: number} = { 
+    const daysMap: {[key: string]: number} = {
       "Sunday": 0, "Monday": 1, "Tuesday": 2, "Wednesday": 3, "Thursday": 4, "Friday": 5, "Saturday": 6,
       "SUNDAY": 0, "MONDAY": 1, "TUESDAY": 2, "WEDNESDAY": 3, "THURSDAY": 4, "FRIDAY": 5, "SATURDAY": 6
     }
@@ -125,8 +113,6 @@ export function DashboardView() {
 
   return (
     <div className={styles.container}>
-
-
       {/* --- NEXT UP SECTION --- */}
       <section className={styles.section}>
         <div className={styles.sectionHeader}>
@@ -153,18 +139,49 @@ export function DashboardView() {
                 
                 <div className={styles.divider}></div>
 
-                <div className={styles.timerFooter}>
-                  <div>
+                <div className={styles.timerFooter} style={{ 
+                    display: 'flex', 
+                    justifyContent: 'space-between', 
+                    alignItems: 'flex-end',
+                    gap: '10px' 
+                }}>
+                  
+                  {/* LEFT: TIMER */}
+                  <div style={{ minWidth: '130px', flexShrink: 0 }}>
                     <p className={styles.timeLeftLabel}>Starts In</p>
-                    <p className={styles.timeLeftValue}>{timeLeft}</p>
+                    <p className={styles.timeLeftValue} style={{ 
+                        fontVariantNumeric: 'tabular-nums', 
+                        whiteSpace: 'nowrap'
+                    }}>
+                        {timeLeft}
+                    </p>
                   </div>
-                  <div style={{ textAlign: 'right' }}>
-                     <div className={styles.venueContainer}>
-                       <MapPin className="w-3 h-3" />
-                       <span>{nextClass.venue}</span>
-                     </div>
-                     <p style={{ fontSize: '0.75rem', fontWeight: 600 }}>{nextClass.time}</p>
+
+                  {/* RIGHT: LOCATION */}
+                  <div style={{ 
+                      flexGrow: 1, 
+                      display: 'flex', 
+                      flexDirection: 'column', 
+                      alignItems: 'flex-end', 
+                      textAlign: 'right'
+                  }}>
+                      <div className={styles.venueContainer} style={{
+                          display: 'flex',
+                          alignItems: 'flex-start', // Keeps the alignment fix
+                          gap: '4px',
+                          justifyContent: 'flex-end'
+                      }}>
+                        <MapPin className="w-3 h-3" style={{ 
+                            flexShrink: 0,
+                            marginTop: '3px'
+                        }} />
+                        <span>{nextClass.venue}</span>
+                      </div>
+                      <p style={{ fontSize: '0.75rem', fontWeight: 600, marginTop: '2px' }}>
+                          {nextClass.time}
+                      </p>
                   </div>
+
                 </div>
               </div>
           </div>

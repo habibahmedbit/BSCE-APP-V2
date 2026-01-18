@@ -139,7 +139,7 @@ export default function Home() {
                 <span className="text-2xl font-bold">BS</span>
               </div>
               <p className="font-medium">BSCE Companion</p>
-              <p className="text-sm">Version 1.0.0</p>
+              <p className="text-sm">Version 2.0.0</p>
            </div>
          )}
       </main>

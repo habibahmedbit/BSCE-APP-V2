@@ -14,7 +14,8 @@ const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
 })
 
-export const metadata: Metadata = {
+export const metadata = {
+  metadataBase: new URL('https://fastbsce.vercel.app'),  
   title: "BSCE Student Companion",
   description: "Your comprehensive dashboard for Computer Engineering studies",
   generator: "v0.app",
@@ -32,7 +33,7 @@ export const metadata: Metadata = {
     description: "Your comprehensive dashboard for Computer Engineering studies",
     images: [
       {
-        url: '/icon.svg", type: "image/svg+xml', // 👈 This sets the image for link previews
+        url: '/icon.svg',
         width: 800,
         height: 600,
       },
