@@ -1,5 +1,7 @@
 // public/sw.js
-
+self.addEventListener('fetch', function(event) {
+  // Empty service worker to satisfy PWA requirements
+});
 self.addEventListener("install", (event) => {
   console.log("[Service Worker] Installing...")
   self.skipWaiting() // Activate immediately

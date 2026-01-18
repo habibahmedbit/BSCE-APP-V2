@@ -1,7 +1,7 @@
 {
   "name": "BSCE Student Companion",
   "short_name": "BSCE",
-  "description": "Your comprehensive dashboard for Civil Engineering studies",
+  "description": "Your comprehensive dashboard for Computer Engineering studies",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#ffffff",

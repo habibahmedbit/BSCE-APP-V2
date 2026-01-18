@@ -37,8 +37,9 @@ export function AdminView() {
   const [annMsg, setAnnMsg] = useState("")
   const [annPriority, setAnnPriority] = useState("medium")
 
-  // Status States (Replaces the creepy alerts)
+  // Status States
   const [isLoading, setIsLoading] = useState(false)
+  const [isSyncing, setIsSyncing] = useState(false) // <--- ADDED THIS
   const [statusMsg, setStatusMsg] = useState<{ type: 'success' | 'error', text: string } | null>(null)
 
   // ⚠️ USE ENVIRONMENT VARIABLE
@@ -79,7 +80,6 @@ export function AdminView() {
         })
       })
 
-      // 🛑 THIS WAS MISSING: Check if server actually accepted it
       if (!res.ok) throw new Error("Server rejected the task")
 
       setTaskTitle(""); setTaskDesc(""); setTaskDate(""); 
@@ -121,8 +121,27 @@ export function AdminView() {
     }
   }
 
- const handleDelete = async (endpoint: string, id: string) => {
-    // 1. INSTANTLY remove from the screen (Optimistic UI)
+  // 👇 ADDED THIS FUNCTION FOR TIMETABLE SYNC
+  const handleSyncTimetable = async () => {
+    setIsSyncing(true)
+    try {
+      const res = await fetch(`${BACKEND_URL}/api/timetable/sync`, {
+        method: "POST",
+        headers: { "user-email": user?.email || "" }
+      })
+
+      if (!res.ok) throw new Error("Sync failed")
+
+      flashMessage("success", "Timetable synced from Google Sheets!")
+    } catch (error) {
+      console.error(error)
+      flashMessage("error", "Sync failed. Check backend connection.")
+    } finally {
+      setIsSyncing(false)
+    }
+  }
+
+  const handleDelete = async (endpoint: string, id: string) => {
     if (endpoint === "tasks") {
         setTasks(prev => prev.filter(t => t._id !== id))
     } else {
@@ -135,7 +154,6 @@ export function AdminView() {
         })
         flashMessage("success", "Deleted successfully")
     } catch (error) {
-        // If it fails, show error and bring the data back
         console.error(error)
         flashMessage("error", "Could not delete")
         fetchData() 
@@ -153,8 +171,8 @@ export function AdminView() {
           <div className={`p-3 rounded-xl flex items-center gap-2 text-sm font-bold animate-in fade-in slide-in-from-top-2 ${
             statusMsg.type === 'success' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'
           }`}>
-             {statusMsg.type === 'success' ? <CheckCircle2 className="w-5 h-5"/> : <AlertCircle className="w-5 h-5"/>}
-             {statusMsg.text}
+              {statusMsg.type === 'success' ? <CheckCircle2 className="w-5 h-5"/> : <AlertCircle className="w-5 h-5"/>}
+              {statusMsg.text}
           </div>
         )}
 
@@ -264,6 +282,41 @@ export function AdminView() {
             </div>
           </div>
         )}
+
+        {/* --- 👇 THIS IS THE NEW TIMETABLE TAB --- */}
+        {activeTab === "timetable" && (
+          <div className="space-y-4">
+             <Card className="p-4 rounded-2xl border-violet-100 shadow-sm bg-white">
+              <h3 className="text-sm font-bold text-violet-900 mb-3">Timetable Synchronization</h3>
+              
+              <div className="bg-slate-50 p-3 rounded-xl border border-slate-100 flex gap-3 mb-4">
+                <div className="bg-white p-2 rounded-lg shadow-sm h-fit">
+                   <FileSpreadsheet className="w-5 h-5 text-green-600" />
+                </div>
+                <div>
+                   <h4 className="text-xs font-bold text-slate-800">Google Sheets Integration</h4>
+                   <p className="text-[10px] text-slate-500 leading-tight mt-1">
+                     The app pulls schedule data directly from the class master sheet.
+                     Click below to fetch the latest changes.
+                   </p>
+                </div>
+              </div>
+
+              <Button 
+                onClick={handleSyncTimetable} 
+                disabled={isSyncing} 
+                className="w-full bg-violet-600 hover:bg-violet-700 h-9 text-xs"
+              >
+                {isSyncing ? (
+                  <><Loader2 className="w-3 h-3 mr-2 animate-spin" /> Syncing...</>
+                ) : (
+                  <><RefreshCw className="w-3 h-3 mr-2" /> Sync Timetable Now</>
+                )}
+              </Button>
+            </Card>
+          </div>
+        )}
+
       </div>
     </>
   )

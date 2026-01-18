@@ -47,6 +47,23 @@ export default function RootLayout({
           <Analytics />
           
         </div>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `
+              if ('serviceWorker' in navigator) {
+                window.addEventListener('load', function() {
+                  navigator.serviceWorker.register('/sw.js')
+                    .then(function(registration) {
+                      console.log('✅ Service Worker Registered with scope:', registration.scope);
+                    })
+                    .catch(function(error) {
+                      console.log('❌ Service Worker Registration failed:', error);
+                    });
+                });
+              }
+            `,
+          }}
+        />
       </body>
     </html>
   )

@@ -1,8 +1,9 @@
 "use client"
 
 import { useEffect } from "react"
-import { GraduationCap, Calculator, Info, Heart, Book } from "lucide-react"
+import { GraduationCap, Calculator, Info, Book, Gamepad2 } from "lucide-react"
 import { useAuth } from "@/lib/auth-context"
+import { useRouter } from "next/navigation"
 
 interface SideNavProps {
   isOpen: boolean
@@ -12,6 +13,7 @@ interface SideNavProps {
 
 export function SideNav({ isOpen, onClose, onNavigate }: SideNavProps) {
   const { user } = useAuth()
+  const router = useRouter() 
 
   useEffect(() => {
     if (isOpen) {
@@ -27,9 +29,13 @@ export function SideNav({ isOpen, onClose, onNavigate }: SideNavProps) {
     onClose()
   }
 
+  const handleGamesClick = () => {
+    router.push("/games")
+    onClose()
+  }
+
   return (
     <>
-      {/* BACKDROP */}
       <div
         className={`fixed inset-0 z-[60] bg-black/50 transition-opacity duration-300 ease-in-out ${
           isOpen ? "opacity-100 visible" : "opacity-0 invisible pointer-events-none"
@@ -37,7 +43,6 @@ export function SideNav({ isOpen, onClose, onNavigate }: SideNavProps) {
         onClick={onClose}
       />
 
-      {/* SLIDING DRAWER */}
       <div
         className={`fixed top-0 left-0 z-[70] flex h-full w-[280px] flex-col bg-white shadow-2xl transition-transform duration-300 ease-[cubic-bezier(0.4,0,0.2,1)] ${
           isOpen ? "translate-x-0" : "-translate-x-full"
@@ -55,25 +60,32 @@ export function SideNav({ isOpen, onClose, onNavigate }: SideNavProps) {
         {/* Menu Items */}
         <div className="flex-1 overflow-y-auto py-4">
           <div className="mb-2 px-6 text-xs font-semibold uppercase tracking-wider text-slate-400">
-            Tools
+            Explore
           </div>
           
           <MenuItem 
-            icon={<Book className="h-5 w-5" />} 
+            icon={<Book className="h-5 w-5 text-violet-500" />} 
             label="GCR Codes" 
             onClick={() => handleNavigate("gcr")} 
           />
           
           <MenuItem 
-            icon={<Calculator className="h-5 w-5" />} 
+            icon={<Calculator className="h-5 w-5 text-violet-500" />} 
             label="GPA Calculator" 
             onClick={() => handleNavigate("calculator")} 
           />
           
           <MenuItem 
-            icon={<GraduationCap className="h-5 w-5" />} 
+            icon={<GraduationCap className="h-5 w-5 text-violet-500" />} 
             label="Faculty Directory" 
             onClick={() => handleNavigate("faculty")} 
+          />
+
+          
+          <MenuItem 
+            icon={<Gamepad2 className="h-5 w-5 text-violet-500" />} 
+            label="Brain Break" 
+            onClick={handleGamesClick} 
           />
         </div>
 
@@ -93,9 +105,9 @@ export function SideNav({ isOpen, onClose, onNavigate }: SideNavProps) {
             Designed & Developed by
           </p>
           <p className="font-semibold text-violet-600 text-sm flex items-center gap-1.5">
-            Habib Ahmed <Heart className="h-3 w-3 fill-current" />
+            Habib Ahmed
           </p>
-          <p className="mt-1 text-[10px] text-slate-400">Version 1.0.0</p>
+          <p className="mt-1 text-[10px] text-slate-400">Version 2.0.0</p>
         </div>
       </div>
     </>
