@@ -1,12 +1,12 @@
 const axios = require('axios');
-const SHEET_ID = "1qL0Q5KVq3V1_fmprm9sAMz97a8P3wXjxVUpCrZbXRTM";
+const SHEET_ID = "1sivXTIf9JvaqP2k6B7-468SyZXTcOAvKyyVW4HJRxeQ";
 
 const SHEETS = [
-  { day: "MONDAY", gid: "1358384554" },
-  { day: "TUESDAY", gid: "919051947" },
-  { day: "WEDNESDAY", gid: "478444610" },
-  { day: "THURSDAY", gid: "993113099" },
-  { day: "FRIDAY", gid: "739108616" },
+  { day: "MONDAY", gid: "212334121" },
+  { day: "TUESDAY", gid: "194541049" },
+  { day: "WEDNESDAY", gid: "1763686045" },
+  { day: "THURSDAY", gid: "1603164899" },
+  { day: "FRIDAY", gid: "1836512926" },
 ];
 
 async function fetchBSCE1BAllDays() {
@@ -66,14 +66,14 @@ async function fetchBSCE1BAllDays() {
                 row.c.forEach((cell, colIndex) => {
                     if (!cell || !cell.v || colIndex === 0) return;
 
-                    if (cell.v.includes("BSCE-1B")) {
+                    if (cell.v.includes("BSCE-2B")) {
                         const cellText = cell.v;
                         
                         // --- DEBUG 2: INSTRUCTOR EXTRACTION ---
                         // 1. Split by Class Name
-                        const parts = cellText.split("BSCE-1B");
+                        const parts = cellText.split("BSCE-2B");
                         let instructor = "";
-                        let subject = parts[0].trim(); // Everything before BSCE-1B
+                        let subject = parts[0].trim(); // Everything before BSCE-2B
 
                         if (parts.length > 1) {
                             let rawRightSide = parts[1]; // " + BSEE-1C Ms. Tahira"

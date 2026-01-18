@@ -7,11 +7,13 @@ const announcementRoutes = require("./routes/announcement.routes");
 const taskRoutes = require("./routes/task.routes");
 const dbImport = require('./db');
 const connectDB = dbImport.connectDB || dbImport; 
+const syncRoutes = require('./routes/sync');
 
 const app = express();
 
 app.use(cors());
 app.use(express.json());
+app.use('/api/timetable', syncRoutes);
 app.use("/api/notifications", notificationRoutes);
 app.use("/api/announcements", announcementRoutes); 
 app.use("/api/tasks", taskRoutes);
