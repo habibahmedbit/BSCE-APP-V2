@@ -1,12 +1,8 @@
-// routes/sync.js
 const express = require("express");
 const router = express.Router();
 const mongoose = require("mongoose");
 
-// Import your custom service
-// ⚠️ MAKE SURE THIS PATH IS CORRECT RELATIVE TO THIS FILE
 const { fetchBSCE1BAllDays } = require("../services/timetable.service");
-// --- HELPER: For Sorting Only ---
 const DAY_MAP = {
   MONDAY: 1, TUESDAY: 2, WEDNESDAY: 3, THURSDAY: 4, FRIDAY: 5, SATURDAY: 6, SUNDAY: 7
 };
@@ -24,7 +20,6 @@ function getStartTimeInt(timeStr) {
   return hours * 100 + minutes;
 }
 
-// 👇 UPDATED: Changed from "/timetable" to "/sync" to match Frontend
 router.post("/sync", async (req, res) => {
   console.log("🔄 SYNC REQUEST RECEIVED");
 

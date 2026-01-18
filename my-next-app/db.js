@@ -1,6 +1,6 @@
 const mongoose = require("mongoose");
 
-let isConnected = false; // Track connection status
+let isConnected = false; 
 
 async function connectDB() {
   if (isConnected) {
@@ -13,9 +13,8 @@ async function connectDB() {
       throw new Error("❌ MONGO_URI not found in .env file");
     }
 
-    // This is the line your models were waiting for!
     const conn = await mongoose.connect(process.env.MONGO_URI, {
-      dbName: "test", // 👈 This matches your previous code (using "test" database)
+      dbName: "test", 
     });
 
     isConnected = true;
@@ -23,7 +22,7 @@ async function connectDB() {
     
   } catch (error) {
     console.error("❌ Error connecting to MongoDB:", error.message);
-    process.exit(1); // Stop server if connection fails
+    process.exit(1); 
   }
 }
 
