@@ -16,7 +16,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "BSCE Student Companion",
-  description: "Your comprehensive dashboard for Civil Engineering studies",
+  description: "Your comprehensive dashboard for Computer Engineering studies",
   generator: "v0.app",
   manifest: "/manifest.json",
   icons: {
@@ -27,7 +27,18 @@ export const metadata: Metadata = {
     ],
     apple: "/apple-icon.png",
   },
-}
+  openGraph: {
+    title: "BSCE Student Companion",
+    description: "Your comprehensive dashboard for Computer Engineering studies",
+    images: [
+      {
+        url: '/icon.svg", type: "image/svg+xml', // 👈 This sets the image for link previews
+        width: 800,
+        height: 600,
+      },
+    ],
+  },
+};
 
 export default function RootLayout({
   children,

@@ -12,7 +12,6 @@ import {
   RefreshCw, CheckCircle2, AlertCircle, FileSpreadsheet, Loader2 
 } from "lucide-react"
 
-// --- CSS TO HIDE SCROLLBARS ---
 const hideScrollbarStyle = `
   .no-scrollbar::-webkit-scrollbar { display: none; }
   .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
@@ -26,7 +25,6 @@ export function AdminView() {
   const [tasks, setTasks] = useState<any[]>([])
   const [announcements, setAnnouncements] = useState<any[]>([])
 
-  // Form States
   const [taskTitle, setTaskTitle] = useState("")
   const [taskDesc, setTaskDesc] = useState("")
   const [taskDate, setTaskDate] = useState("")
@@ -37,12 +35,10 @@ export function AdminView() {
   const [annMsg, setAnnMsg] = useState("")
   const [annPriority, setAnnPriority] = useState("medium")
 
-  // Status States
   const [isLoading, setIsLoading] = useState(false)
   const [isSyncing, setIsSyncing] = useState(false) // <--- ADDED THIS
   const [statusMsg, setStatusMsg] = useState<{ type: 'success' | 'error', text: string } | null>(null)
 
-  // ⚠️ USE ENVIRONMENT VARIABLE
   const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:5000";
 
   // Helper to clear status after 3 seconds
@@ -62,7 +58,6 @@ export function AdminView() {
 
   useEffect(() => { fetchData() }, [])
 
-  // --- HANDLERS ---
   const handleAddTask = async () => {
     if (!taskTitle) return
     setIsLoading(true)
@@ -121,7 +116,6 @@ export function AdminView() {
     }
   }
 
-  // 👇 ADDED THIS FUNCTION FOR TIMETABLE SYNC
   const handleSyncTimetable = async () => {
     setIsSyncing(true)
     try {
@@ -166,7 +160,6 @@ export function AdminView() {
 
       <div className="h-full overflow-y-auto no-scrollbar space-y-4 px-1 pb-20">
         
-        {/* Status Banner */}
         {statusMsg && (
           <div className={`p-3 rounded-xl flex items-center gap-2 text-sm font-bold animate-in fade-in slide-in-from-top-2 ${
             statusMsg.type === 'success' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'
@@ -176,7 +169,6 @@ export function AdminView() {
           </div>
         )}
 
-        {/* Tabs */}
         <div className="flex gap-2 bg-slate-100 p-1 rounded-xl">
           {["tasks", "announcements", "timetable"].map((tab) => (
              <button
@@ -191,7 +183,6 @@ export function AdminView() {
           ))}
         </div>
 
-        {/* --- TASKS TAB --- */}
         {activeTab === "tasks" && (
           <div className="space-y-4">
             <Card className="p-4 rounded-2xl border-violet-100 shadow-sm bg-white">
@@ -223,7 +214,6 @@ export function AdminView() {
               </div>
             </Card>
 
-             {/* Task List */}
             <div className="space-y-2">
               {tasks.map(t => (
                 <div key={t._id} className="bg-white p-3 rounded-xl border border-slate-100 shadow-sm flex justify-between items-start">
@@ -242,7 +232,6 @@ export function AdminView() {
           </div>
         )}
 
-        {/* --- ANNOUNCEMENTS TAB --- */}
         {activeTab === "announcements" && (
           <div className="space-y-4">
              <Card className="p-4 rounded-2xl border-violet-100 shadow-sm bg-white">
@@ -265,7 +254,6 @@ export function AdminView() {
               </div>
             </Card>
 
-             {/* Announcements List */}
             <div className="space-y-2">
               {announcements.map(a => (
                 <div key={a._id} className="bg-white p-3 rounded-xl border border-slate-100 shadow-sm flex justify-between items-start">
@@ -283,7 +271,6 @@ export function AdminView() {
           </div>
         )}
 
-        {/* --- 👇 THIS IS THE NEW TIMETABLE TAB --- */}
         {activeTab === "timetable" && (
           <div className="space-y-4">
              <Card className="p-4 rounded-2xl border-violet-100 shadow-sm bg-white">
