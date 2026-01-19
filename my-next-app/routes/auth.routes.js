@@ -31,7 +31,7 @@ router.post("/login", async (req, res) => {
         password: hashedPassword,
         name: name || email.split("@")[0],
         role: "student",
-        section: section || "BSCE-2B" // ✅ Save section on creation
+        section: section 
       });
 
     } 

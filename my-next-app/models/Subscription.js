@@ -7,11 +7,10 @@ const SubscriptionSchema = new mongoose.Schema({
     auth: { type: String, required: true },
   },
   
-  // SAFE UPDATE: Don't break existing push notifications
+  // ✅ CLEANED: Ties a push notification user to a specific section
   section: { 
     type: String, 
-    enum: ["BSCE-2A", "BSCE-2B"],
-    default: "BSCE-2B", 
+    required: true,
     index: true
   },
   

@@ -4,15 +4,8 @@ const TaskSchema = new mongoose.Schema({
   title: { type: String, required: true },
   details: { type: String }, 
   deadline: { type: Date }, 
+  section: { type: String, required: true }, 
   
-  // SAFE UPDATE: Default ensures old tasks don't break
-  section: { 
-    type: String, 
-    enum: ["BSCE-2A", "BSCE-2B"], 
-    default: "BSCE-2B", // <--- THE SAFETY NET
-    index: true 
-  },
-
   priority: { 
     type: String, 
     enum: ["high", "medium", "low"], 

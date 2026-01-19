@@ -1,55 +1,56 @@
 const express = require("express");
 const router = express.Router();
-const webpush = require("web-push");
 const Task = require("../models/task"); 
-const Subscription = require("../models/Subscription");
 
-// POST: Create Task + Send Notification
+// 🚨 NOTICE: The path is just "/" because "/api/tasks" is in server.js
+router.get("/", async (req, res) => {
+  try {
+    const { section } = req.query;
+
+    // This console log is critical. 
+    // Check your Render logs to see if this prints when you refresh.
+    console.log("Filtering tasks for section:", section);
+
+    if (!section) {
+      return res.json([]);
+    }
+
+    // Explicitly creating the filter object
+    const tasks = await Task.find({ section: section }).sort({ deadline: 1 });
+
+    res.json(tasks);
+  } catch (err) {
+    console.error("Task Error:", err);
+    res.status(500).json([]);
+  }
+});
+
+// GET: Single task (optional)
+router.get("/:id", async (req, res) => {
+  try {
+    const task = await Task.findById(req.params.id);
+    res.json(task);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// POST: Create Task
 router.post("/", async (req, res) => {
   try {
     const newTask = new Task(req.body);
     await newTask.save();
-
-    // TRIGGER NOTIFICATION
-    const subscriptions = await Subscription.find();
-    
-    // Format the date nicely (e.g., "Mon, Jan 12")
-    const dateString = new Date(newTask.deadline).toLocaleDateString(undefined, {
-      weekday: 'short', month: 'short', day: 'numeric'
-    });
-
-    const notificationPayload = JSON.stringify({
-      title: `📝 New ${newTask.priority.toUpperCase()} Priority Task`,
-      body: `${newTask.title} - Due: ${dateString}`,
-      url: "/tasks"
-    });
-
-    const sendPromises = subscriptions.map(sub => 
-      webpush.sendNotification(sub, notificationPayload).catch(err => console.error(err))
-    );
-    await Promise.all(sendPromises);
-
     res.status(201).json(newTask);
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
 });
 
-// GET: Fetch Tasks
-router.get("/", async (req, res) => {
-  try {
-    // Sort by deadline so nearest tasks show first
-    const tasks = await Task.find().sort({ deadline: 1 });
-    res.json(tasks);
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
+// DELETE: Delete Task
 router.delete("/:id", async (req, res) => {
   try {
-    const deletedTask = await Task.findByIdAndDelete(req.params.id);
-    if (!deletedTask) return res.status(404).json({ message: "Task not found" });
-    res.json({ message: "Task deleted successfully" });
+    await Task.findByIdAndDelete(req.params.id);
+    res.json({ message: "Task deleted" });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
