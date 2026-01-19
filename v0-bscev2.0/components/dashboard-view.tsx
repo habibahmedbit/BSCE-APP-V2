@@ -5,10 +5,18 @@ import { useAuth } from "@/lib/auth-context"
 import { Bell, CheckSquare, Calendar, AlertCircle, Clock, MapPin } from "lucide-react"
 import styles from "./DashboardView.module.css"
 
+// 🔧 CHANGE THIS URL TO TEST LOCALLY vs PRODUCTION
+// const BACKEND_URL = "http://localhost:5000";  // LOCAL
+const BACKEND_URL = "https://bsce-app-v2-0-backend.onrender.com";  // PRODUCTION
+
 // --- HELPER: TIME PARSER ---
 const parseTime = (timeStr: string) => {
   if (!timeStr) return { hours: 0, minutes: 0 };
+
+  // Handle "10:30 - 12:30" format -> takes "10:30"
   const cleanTime = timeStr.toString().split('-')[0].trim();
+
+  // Handle "10:30 AM" format
   const [timePart, modifier] = cleanTime.split(' ');
   let [hours, minutes] = timePart.split(':').map(Number);
 
@@ -16,6 +24,7 @@ const parseTime = (timeStr: string) => {
     if (modifier.toUpperCase() === 'PM' && hours < 12) hours += 12;
     if (modifier.toUpperCase() === 'AM' && hours === 12) hours = 0;
   } else {
+
     if (hours >= 1 && hours <= 6) hours += 12;
   }
   return { hours: isNaN(hours) ? 0 : hours, minutes: isNaN(minutes) ? 0 : minutes };
@@ -32,41 +41,75 @@ export function DashboardView() {
 
   useEffect(() => {
     const fetchHomeData = async () => {
+      if (!user?.section) {
+        console.log("Waiting for user section...");
+        return;
+      }
+
       try {
-        setLoading(true)
+        setLoading(true);
+        const mySection = user.section;
+        console.log("Fetching Dashboard for Section:", mySection);
+
         const [tRes, aRes, sRes] = await Promise.all([
-          fetch("https://bsce-app-v2-0-backend.onrender.com/api/admin/tasks"),
-          fetch("https://bsce-app-v2-0-backend.onrender.com/api/admin/announcements"),
-          fetch("https://bsce-app-v2-0-backend.onrender.com/api/schedule")
-        ])
+          fetch(`${BACKEND_URL}/api/tasks?section=${mySection}`),
+          fetch(`${BACKEND_URL}/api/announcements?section=${mySection}`),
+          fetch(`${BACKEND_URL}/api/schedule?section=${mySection}`)
+        ]);
 
-        if (tRes.ok) setTasks(await tRes.json())
-        if (aRes.ok) setAnnouncements(await aRes.json())
-        if (sRes.ok) {
-          const schedule = await sRes.json()
-          findNextClass(schedule)
+        if (tRes.ok) {
+          const tasksData = await tRes.json();
+          console.log("🔍 TASKS RECEIVED:", tasksData);
+          console.log("🔍 Expected section:", mySection);
+          // Log each task's section to see if filtering is working
+          tasksData.forEach((t: any) => console.log(`  - Task "${t.title}" has section: ${t.section}`));
+          setTasks(tasksData);
         }
-      } catch (err) { console.error(err) } finally { setLoading(false) }
-    }
-    fetchHomeData()
-  }, [])
+        if (aRes.ok) setAnnouncements(await aRes.json());
 
+        if (sRes.ok) {
+          const scheduleJson = await sRes.json();
+          const scheduleList = scheduleJson.data || [];
+          findNextClass(scheduleList);
+        }
+
+      } catch (err) {
+        console.error("Dashboard Fetch Error:", err);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchHomeData();
+
+
+  }, [user?.section]);
+
+  // --- TIMER LOGIC (Updates every second) ---
   useEffect(() => {
     if (!nextClass) return
-    const timer = setInterval(() => {
+
+    const updateTimer = () => {
       const now = new Date()
       const diff = nextClass.dateObj.getTime() - now.getTime()
-      if (diff <= 0) setTimeLeft("Class Started!")
-      else {
+
+      if (diff <= 0) {
+        setTimeLeft("Class Started!")
+      } else {
         const h = Math.floor(diff / (1000 * 60 * 60))
         const m = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60))
         const s = Math.floor((diff % (1000 * 60)) / 1000)
         setTimeLeft(`${h}h ${m}m ${s}s`)
       }
-    }, 1000)
+    }
+
+    updateTimer() // Run once immediately
+    const timer = setInterval(updateTimer, 1000)
+
     return () => clearInterval(timer)
   }, [nextClass])
 
+  // --- SPOTLIGHT EFFECT ---
   useEffect(() => {
     const handleSpotlight = (event: MouseEvent) => {
       const cardElement = timerCardRef.current;
@@ -79,36 +122,66 @@ export function DashboardView() {
     };
     document.addEventListener('mousemove', handleSpotlight);
     return () => { document.removeEventListener('mousemove', handleSpotlight); };
-  }, []);
+  }, [user]);
 
+  // --- FIND NEXT CLASS ALGORITHM ---
   const findNextClass = (schedule: any[]) => {
-    const daysMap: {[key: string]: number} = {
+    // Safety check: ensure schedule is actually an array
+    if (!Array.isArray(schedule) || schedule.length === 0) {
+      setNextClass(null)
+      return
+    }
+
+    const daysMap: { [key: string]: number } = {
       "Sunday": 0, "Monday": 1, "Tuesday": 2, "Wednesday": 3, "Thursday": 4, "Friday": 5, "Saturday": 6,
       "SUNDAY": 0, "MONDAY": 1, "TUESDAY": 2, "WEDNESDAY": 3, "THURSDAY": 4, "FRIDAY": 5, "SATURDAY": 6
     }
+
     const now = new Date()
     const currentDayIndex = now.getDay()
-    
+
     const upcoming = schedule.map((cls: any) => {
       const dayKey = cls.day ? cls.day.trim() : "";
+
+      // Normalize Day String
       let classDayIndex = daysMap[dayKey];
       if (classDayIndex === undefined) {
-         const capDay = dayKey.charAt(0).toUpperCase() + dayKey.slice(1).toLowerCase();
-         classDayIndex = daysMap[capDay] ?? -1;
+        const capDay = dayKey.charAt(0).toUpperCase() + dayKey.slice(1).toLowerCase();
+        classDayIndex = daysMap[capDay] ?? -1;
       }
       if (classDayIndex === -1) return null;
+
+      // Calculate Date Difference
       let diffDays = classDayIndex - currentDayIndex
-      const { hours, minutes } = parseTime(cls.time)
+
+      // Parse Time
+      const { hours, minutes } = parseTime(cls.time || cls.startTime) // Handle both field names
+
       const classDate = new Date()
       classDate.setHours(hours, minutes, 0, 0)
-      if (diffDays < 0) diffDays += 7
-      else if (diffDays === 0 && classDate < now) diffDays += 7
+
+      // Logic to find if class is today, later in the week, or next week
+      if (diffDays < 0) {
+        // Day has passed this week (e.g. today is Wed, class was Mon) -> Next Week
+        diffDays += 7
+      } else if (diffDays === 0 && classDate < now) {
+        // Today, but time has passed -> Next Week
+        diffDays += 7
+      }
+
       classDate.setDate(now.getDate() + diffDays)
+
       return { ...cls, dateObj: classDate }
     }).filter(Boolean)
 
+    // Sort by nearest date
     upcoming.sort((a: any, b: any) => a.dateObj.getTime() - b.dateObj.getTime())
-    if (upcoming.length > 0) setNextClass(upcoming[0])
+
+    if (upcoming.length > 0) {
+      setNextClass(upcoming[0])
+    } else {
+      setNextClass(null)
+    }
   }
 
   return (
@@ -118,72 +191,73 @@ export function DashboardView() {
         <div className={styles.sectionHeader}>
           <h2 className={styles.sectionTitle}>Next Up</h2>
         </div>
-        
+
         {loading ? (
-           <div className={styles.emptyState}>Loading schedule...</div>
+          <div className={styles.emptyState}>Loading schedule...</div>
         ) : nextClass ? (
           <div className={styles.timerCard} ref={timerCardRef}>
-              <div className={styles.blob1}></div>
-              <div className={styles.blob2}></div>
-              
-              <div className={styles.timerContent}>
-                <div className={styles.timerHeader}>
-                  <div>
-                    <span className={styles.dayTag}>{nextClass.day}</span>
-                    <h3 className={styles.classTitle}>{nextClass.details}</h3>
-                  </div>
-                  <div className={styles.iconBox}>
-                    <Clock className="w-4 h-4 text-white" />
-                  </div>
+            <div className={styles.blob1}></div>
+            <div className={styles.blob2}></div>
+
+            <div className={styles.timerContent}>
+              <div className={styles.timerHeader}>
+                <div>
+                  <span className={styles.dayTag}>{nextClass.day}</span>
+                  {/* Show Subject or fallback to Details */}
+                  <h3 className={styles.classTitle}>{nextClass.subject || nextClass.details}</h3>
                 </div>
-                
-                <div className={styles.divider}></div>
-
-                <div className={styles.timerFooter} style={{ 
-                    display: 'flex', 
-                    justifyContent: 'space-between', 
-                    alignItems: 'flex-end',
-                    gap: '10px' 
-                }}>
-                  
-                  {/* LEFT: TIMER */}
-                  <div style={{ minWidth: '130px', flexShrink: 0 }}>
-                    <p className={styles.timeLeftLabel}>Starts In</p>
-                    <p className={styles.timeLeftValue} style={{ 
-                        fontVariantNumeric: 'tabular-nums', 
-                        whiteSpace: 'nowrap'
-                    }}>
-                        {timeLeft}
-                    </p>
-                  </div>
-
-                  {/* RIGHT: LOCATION */}
-                  <div style={{ 
-                      flexGrow: 1, 
-                      display: 'flex', 
-                      flexDirection: 'column', 
-                      alignItems: 'flex-end', 
-                      textAlign: 'right'
-                  }}>
-                      <div className={styles.venueContainer} style={{
-                          display: 'flex',
-                          alignItems: 'flex-start', // Keeps the alignment fix
-                          gap: '4px',
-                          justifyContent: 'flex-end'
-                      }}>
-                        <MapPin className="w-3 h-3" style={{ 
-                            flexShrink: 0,
-                            marginTop: '3px'
-                        }} />
-                        <span>{nextClass.venue}</span>
-                      </div>
-                      <p style={{ fontSize: '0.75rem', fontWeight: 600, marginTop: '2px' }}>
-                          {nextClass.time}
-                      </p>
-                  </div>
-
+                <div className={styles.iconBox}>
+                  <Clock className="w-4 h-4 text-white" />
                 </div>
               </div>
+
+              <div className={styles.divider}></div>
+
+              <div className={styles.timerFooter} style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'flex-end',
+                gap: '10px'
+              }}>
+
+                {/* LEFT: TIMER */}
+                <div style={{ minWidth: '130px', flexShrink: 0 }}>
+                  <p className={styles.timeLeftLabel}>Starts In</p>
+                  <p className={styles.timeLeftValue} style={{
+                    fontVariantNumeric: 'tabular-nums',
+                    whiteSpace: 'nowrap'
+                  }}>
+                    {timeLeft}
+                  </p>
+                </div>
+
+                {/* RIGHT: LOCATION */}
+                <div style={{
+                  flexGrow: 1,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'flex-end',
+                  textAlign: 'right'
+                }}>
+                  <div className={styles.venueContainer} style={{
+                    display: 'flex',
+                    alignItems: 'flex-start',
+                    gap: '4px',
+                    justifyContent: 'flex-end'
+                  }}>
+                    <MapPin className="w-3 h-3" style={{
+                      flexShrink: 0,
+                      marginTop: '3px'
+                    }} />
+                    <span>{nextClass.venue || nextClass.room || "Room TBD"}</span>
+                  </div>
+                  <p style={{ fontSize: '0.75rem', fontWeight: 600, marginTop: '2px' }}>
+                    {nextClass.time || `${nextClass.startTime} - ${nextClass.endTime}`}
+                  </p>
+                </div>
+
+              </div>
+            </div>
           </div>
         ) : (
           <div className={styles.emptyState}>
@@ -200,9 +274,9 @@ export function DashboardView() {
           <h2 className={styles.sectionTitle}>Tasks</h2>
           <CheckSquare className="w-5 h-5 text-violet-400" />
         </div>
-        
+
         {loading ? (
-           <div className="text-center text-sm text-slate-400 py-4">Loading tasks...</div>
+          <div className="text-center text-sm text-slate-400 py-4">Loading tasks...</div>
         ) : tasks.length === 0 ? (
           <div className={styles.emptyState}>
             <p style={{ color: 'var(--text-muted)', fontSize: '0.875rem' }}>No pending tasks</p>
@@ -211,11 +285,10 @@ export function DashboardView() {
           <div className={styles.taskList}>
             {tasks.map((task) => (
               <div key={task._id} className={styles.taskItem}>
-                <div className={`${styles.priorityDot} ${
-                  task.priority === 'high' ? styles['priority-high'] : 
-                  task.priority === 'medium' ? styles['priority-medium'] : 
-                  styles['priority-low']
-                }`} />
+                <div className={`${styles.priorityDot} ${task.priority === 'high' ? styles['priority-high'] :
+                  task.priority === 'medium' ? styles['priority-medium'] :
+                    styles['priority-low']
+                  }`} />
                 <div style={{ flex: 1 }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                     <h3 style={{ fontWeight: 'bold', fontSize: '0.875rem', color: 'var(--text-main)' }}>{task.title}</h3>
@@ -247,7 +320,7 @@ export function DashboardView() {
         </div>
 
         {loading ? (
-           <div className="text-center text-sm text-slate-400 py-4">Loading...</div>
+          <div className="text-center text-sm text-slate-400 py-4">Loading...</div>
         ) : announcements.length === 0 ? (
           <div className={styles.emptyState}>
             <p style={{ color: 'var(--text-muted)', fontSize: '0.875rem' }}>No announcements</p>
@@ -256,11 +329,10 @@ export function DashboardView() {
           <div>
             {announcements.map((ann) => (
               <div key={ann._id} className={styles.announcementCard}>
-                <div className={`${styles.bar} ${
-                   ann.priority === 'high' ? styles['priority-high'] : 
-                   ann.priority === 'medium' ? styles['priority-medium'] : 
-                   styles['priority-low']
-                }`} />
+                <div className={`${styles.bar} ${ann.priority === 'high' ? styles['priority-high'] :
+                  ann.priority === 'medium' ? styles['priority-medium'] :
+                    styles['priority-low']
+                  }`} />
                 <div style={{ paddingLeft: '0.75rem' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
                     <h3 style={{ fontWeight: 'bold', fontSize: '0.875rem', color: 'var(--text-main)' }}>{ann.title}</h3>

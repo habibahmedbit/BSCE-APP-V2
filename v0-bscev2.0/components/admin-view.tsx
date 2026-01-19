@@ -8,8 +8,8 @@ import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { Badge } from "@/components/ui/badge"
 import { 
-  Plus, Trash2, CheckSquare, Bell, Calendar, 
-  RefreshCw, CheckCircle2, AlertCircle, FileSpreadsheet, Loader2 
+  Plus, Trash2, Calendar, RefreshCw, CheckCircle2, 
+  AlertCircle, FileSpreadsheet, Loader2, Users 
 } from "lucide-react"
 
 const hideScrollbarStyle = `
@@ -25,6 +25,7 @@ export function AdminView() {
   const [tasks, setTasks] = useState<any[]>([])
   const [announcements, setAnnouncements] = useState<any[]>([])
 
+  // Inputs
   const [taskTitle, setTaskTitle] = useState("")
   const [taskDesc, setTaskDesc] = useState("")
   const [taskDate, setTaskDate] = useState("")
@@ -35,82 +36,134 @@ export function AdminView() {
   const [annMsg, setAnnMsg] = useState("")
   const [annPriority, setAnnPriority] = useState("medium")
 
+  // State
   const [isLoading, setIsLoading] = useState(false)
-  const [isSyncing, setIsSyncing] = useState(false) // <--- ADDED THIS
+  const [isSyncing, setIsSyncing] = useState(false)
   const [statusMsg, setStatusMsg] = useState<{ type: 'success' | 'error', text: string } | null>(null)
+  const [adminSection, setAdminSection] = useState<string>("")
 
   const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:5000";
 
-  // Helper to clear status after 3 seconds
+  // Helper to clear status after 4 seconds
   const flashMessage = (type: 'success' | 'error', text: string) => {
     setStatusMsg({ type, text })
     setTimeout(() => setStatusMsg(null), 4000)
   }
 
+  // 1. Get Admin Section on Load
+  useEffect(() => {
+    const storedUser = localStorage.getItem("user")
+    if (storedUser) {
+        const parsed = JSON.parse(storedUser)
+        // Fallback to "BSCE-2A" if missing
+        setAdminSection(parsed.section || "BSCE-2A")
+    }
+  }, [])
+
+  // 2. Fetch Data (FIXED: Uses same URL as 'Add')
   const fetchData = async () => {
+    if (!adminSection) return;
+
+    console.log("Fetching Lists for:", adminSection);
+
     try {
-      const tRes = await fetch(`${BACKEND_URL}/api/tasks`)
-      const aRes = await fetch(`${BACKEND_URL}/api/announcements`)
+      // 🚨 FIX: Changed from /api/admin/tasks to /api/tasks to match your backend
+      const [tRes, aRes] = await Promise.all([
+         fetch(`${BACKEND_URL}/api/tasks?section=${adminSection}`, {
+            headers: { "user-email": user?.email || "" }
+         }),
+         fetch(`${BACKEND_URL}/api/announcements?section=${adminSection}`, {
+            headers: { "user-email": user?.email || "" }
+         })
+      ]);
+
       if (tRes.ok) setTasks(await tRes.json())
       if (aRes.ok) setAnnouncements(await aRes.json())
-    } catch (e) { console.error(e) }
+
+    } catch (e) { 
+        console.error("Fetch Error:", e) 
+    }
   }
 
-  useEffect(() => { fetchData() }, [])
+  // Refetch whenever the section is determined
+  useEffect(() => { 
+    if(adminSection) fetchData() 
+  }, [adminSection])
 
+
+  // 3. Add Task
   const handleAddTask = async () => {
     if (!taskTitle) return
     setIsLoading(true)
     
+    const currentSection = adminSection ; 
+
     try {
       const res = await fetch(`${BACKEND_URL}/api/tasks`, {
         method: "POST",
-        headers: { "Content-Type": "application/json", "user-email": user?.email || "" },
+        headers: { 
+            "Content-Type": "application/json", 
+            "user-email": user?.email || "" 
+        },
         body: JSON.stringify({ 
           title: taskTitle, 
           details: taskDesc,
           deadline: taskDate ? new Date(taskDate).toISOString() : null,
           priority: taskPriority,
-          type: taskType
+          type: taskType,
+          section: currentSection
         })
       })
 
-      if (!res.ok) throw new Error("Server rejected the task")
+      if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.message || err.error || "Server rejected task");
+      }
 
       setTaskTitle(""); setTaskDesc(""); setTaskDate(""); 
-      flashMessage("success", "Task added & notifications sent!")
-      fetchData();
-    } catch (error) {
-      console.error(error)
-      flashMessage("error", "Failed to add task. Check connection.")
+      flashMessage("success", `Task added for ${currentSection}`)
+      fetchData(); // Refresh list immediately
+    } catch (error: any) {
+      console.error("ADD TASK ERROR:", error);
+      flashMessage("error", error.message)
     } finally {
       setIsLoading(false)
     }
   }
 
+  // 4. Add Announcement
   const handleAddAnnounce = async () => {
     if (!annTitle || !annMsg) return
     setIsLoading(true)
 
+    const currentSection = adminSection ;
+
     try {
       const res = await fetch(`${BACKEND_URL}/api/announcements`, {
         method: "POST",
-        headers: { "Content-Type": "application/json", "user-email": user?.email || "" },
+        headers: { 
+            "Content-Type": "application/json", 
+            "user-email": user?.email || "" 
+        },
         body: JSON.stringify({ 
           title: annTitle, 
           message: annMsg,
-          priority: annPriority
+          priority: annPriority,
+          section: currentSection
         })
       })
 
-      if (!res.ok) throw new Error("Server rejected the announcement")
+      if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.message || err.error || "Server rejected announcement");
+      }
 
       setAnnTitle(""); setAnnMsg(""); 
-      flashMessage("success", "Announcement posted & notifications sent!")
-      fetchData();
-    } catch (error) {
-      console.error(error)
-      flashMessage("error", "Failed to post announcement.")
+      flashMessage("success", `Posted to ${currentSection}`)
+      fetchData(); // Refresh list immediately
+    } catch (error: any) {
+      console.error("ADD ANNOUNCE ERROR:", error);
+      flashMessage("error", error.message)
     } finally {
       setIsLoading(false)
     }
@@ -119,13 +172,12 @@ export function AdminView() {
   const handleSyncTimetable = async () => {
     setIsSyncing(true)
     try {
-      const res = await fetch(`${BACKEND_URL}/api/timetable/sync`, {
+      const res = await fetch(`${BACKEND_URL}/api/schedule/sync`, { 
         method: "POST",
         headers: { "user-email": user?.email || "" }
       })
 
       if (!res.ok) throw new Error("Sync failed")
-
       flashMessage("success", "Timetable synced from Google Sheets!")
     } catch (error) {
       console.error(error)
@@ -135,22 +187,46 @@ export function AdminView() {
     }
   }
 
+  // 5. Delete Item
+  // 5. Delete Item (Fixed URL)
   const handleDelete = async (endpoint: string, id: string) => {
+    // 1. Optimistic Update (Remove from screen instantly)
+    const originalTasks = [...tasks];
+    const originalAnns = [...announcements];
+
     if (endpoint === "tasks") {
         setTasks(prev => prev.filter(t => t._id !== id))
     } else {
         setAnnouncements(prev => prev.filter(a => a._id !== id))
     }
+    
     try {
-        await fetch(`${BACKEND_URL}/api/${endpoint}/${id}`, {
+        console.log(`Attempting to delete: ${BACKEND_URL}/api/${endpoint}/${id}`);
+        
+        // 🚨 FIX: Removed '/admin' from the URL. 
+        // It now points to: http://.../api/tasks/123 instead of /api/admin/tasks/123
+        const res = await fetch(`${BACKEND_URL}/api/${endpoint}/${id}`, {
           method: "DELETE",
-          headers: { "user-email": user?.email || "" }
+          headers: { 
+            "Content-Type": "application/json",
+            "user-email": user?.email || "" 
+          }
         })
+
+        if(!res.ok) {
+           const err = await res.json().catch(() => ({}));
+           throw new Error(err.message || "Delete failed");
+        }
+
         flashMessage("success", "Deleted successfully")
-    } catch (error) {
-        console.error(error)
+    } catch (error: any) {
+        console.error("DELETE ERROR:", error)
+        alert(`Delete Failed: ${error.message}`); // Shows you the exact error
         flashMessage("error", "Could not delete")
-        fetchData() 
+        
+        // Revert the list if it failed
+        setTasks(originalTasks);
+        setAnnouncements(originalAnns);
     }
   }
 
@@ -160,6 +236,13 @@ export function AdminView() {
 
       <div className="h-full overflow-y-auto no-scrollbar space-y-4 px-1 pb-20">
         
+        {/* Header Badge */}
+        <div className="flex justify-between items-center mb-2">
+           <Badge variant="secondary" className="bg-violet-100 text-violet-700 hover:bg-violet-100 gap-1">
+             <Users className="w-3 h-3" /> Managing: {adminSection || "Loading..."}
+           </Badge>
+        </div>
+
         {statusMsg && (
           <div className={`p-3 rounded-xl flex items-center gap-2 text-sm font-bold animate-in fade-in slide-in-from-top-2 ${
             statusMsg.type === 'success' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'
@@ -186,7 +269,7 @@ export function AdminView() {
         {activeTab === "tasks" && (
           <div className="space-y-4">
             <Card className="p-4 rounded-2xl border-violet-100 shadow-sm bg-white">
-              <h3 className="text-sm font-bold text-violet-900 mb-3">Add New Task</h3>
+              <h3 className="text-sm font-bold text-violet-900 mb-3">Add New Task ({adminSection})</h3>
               <div className="space-y-3">
                 <Input placeholder="Task Title" value={taskTitle} onChange={e => setTaskTitle(e.target.value)} className="h-9 text-sm" />
                 <Input placeholder="Details" value={taskDesc} onChange={e => setTaskDesc(e.target.value)} className="h-9 text-sm" />
@@ -215,6 +298,7 @@ export function AdminView() {
             </Card>
 
             <div className="space-y-2">
+              {tasks.length === 0 && <div className="text-center text-slate-400 text-xs py-4">No tasks found for {adminSection}</div>}
               {tasks.map(t => (
                 <div key={t._id} className="bg-white p-3 rounded-xl border border-slate-100 shadow-sm flex justify-between items-start">
                   <div>
@@ -235,7 +319,7 @@ export function AdminView() {
         {activeTab === "announcements" && (
           <div className="space-y-4">
              <Card className="p-4 rounded-2xl border-violet-100 shadow-sm bg-white">
-              <h3 className="text-sm font-bold text-violet-900 mb-3">Post Announcement</h3>
+              <h3 className="text-sm font-bold text-violet-900 mb-3">Post Announcement ({adminSection})</h3>
               <div className="space-y-3">
                 <Input placeholder="Title" value={annTitle} onChange={e => setAnnTitle(e.target.value)} className="h-9 text-sm" />
                 <Textarea placeholder="Message..." value={annMsg} onChange={e => setAnnMsg(e.target.value)} className="min-h-[60px] text-sm" />
@@ -255,6 +339,7 @@ export function AdminView() {
             </Card>
 
             <div className="space-y-2">
+              {announcements.length === 0 && <div className="text-center text-slate-400 text-xs py-4">No announcements for {adminSection}</div>}
               {announcements.map(a => (
                 <div key={a._id} className="bg-white p-3 rounded-xl border border-slate-100 shadow-sm flex justify-between items-start">
                   <div>
@@ -284,7 +369,7 @@ export function AdminView() {
                    <h4 className="text-xs font-bold text-slate-800">Google Sheets Integration</h4>
                    <p className="text-[10px] text-slate-500 leading-tight mt-1">
                      The app pulls schedule data directly from the class master sheet.
-                     Click below to fetch the latest changes.
+                     Click below to fetch the latest changes for {adminSection}.
                    </p>
                 </div>
               </div>

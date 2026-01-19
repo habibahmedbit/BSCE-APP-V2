@@ -4,17 +4,25 @@ import { cookies } from "next/headers";
 // ⚠️ IMPORTANT: Forces this route to run dynamically so it doesn't cache stale data
 export const dynamic = 'force-dynamic';
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
     const cookieStore = await cookies();
     const token = cookieStore.get("auth-token")?.value;
+
+    // Get section from query params
+    const { searchParams } = new URL(request.url);
+    const section = searchParams.get("section");
+
+    if (!section) {
+      return NextResponse.json({ message: "Section is required" }, { status: 400 });
+    }
 
     // Defines your Backend URL
     // If you haven't set the env var yet, it falls back to your Render link
     const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || "https://bsce-backend.onrender.com";
 
-    // Call the Backend API
-    const res = await fetch(`${BACKEND_URL}/api/announcements`, {
+    // Call the Backend API with section parameter
+    const res = await fetch(`${BACKEND_URL}/api/announcements?section=${section}`, {
       method: "GET",
       headers: {
         "Content-Type": "application/json",
@@ -26,13 +34,13 @@ export async function GET() {
 
     // If the backend says "Not Authenticated", we tell the frontend the same
     if (res.status === 401) {
-        return NextResponse.json({ message: "Not authenticated" }, { status: 401 });
+      return NextResponse.json({ message: "Not authenticated" }, { status: 401 });
     }
 
     if (!res.ok) {
-        // If the backend route doesn't exist yet or errors, return empty list to prevent crash
-        console.error(`Backend error: ${res.status}`);
-        return NextResponse.json({ announcements: [] });
+      // If the backend route doesn't exist yet or errors, return empty list to prevent crash
+      console.error(`Backend error: ${res.status}`);
+      return NextResponse.json({ announcements: [] });
     }
 
     const data = await res.json();

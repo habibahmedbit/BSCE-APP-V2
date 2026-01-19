@@ -11,14 +11,14 @@ export async function verifyPassword(password: string, hashedPassword: string): 
   return bcrypt.compare(password, hashedPassword)
 }
 
-export async function createToken(payload: { userId: string; email: string; role: string }) {
+export async function createToken(payload: { userId: string; email: string; role: string; section: string }) {
   return new SignJWT(payload).setProtectedHeader({ alg: "HS256" }).setExpirationTime("7d").sign(JWT_SECRET)
 }
 
 export async function verifyToken(token: string) {
   try {
     const verified = await jwtVerify(token, JWT_SECRET)
-    return verified.payload as { userId: string; email: string; role: string }
+    return verified.payload as { userId: string; email: string; role: string; section: string }
   } catch (error) {
     return null
   }

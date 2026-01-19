@@ -15,6 +15,7 @@ export interface Task {
   title: string
   subject?: string
   dueDate?: Date
+  section: string
   createdAt: Date
   createdBy: ObjectId // admin user id
 }

@@ -127,67 +127,7 @@ export function SettingsView() {
             )}
           </Card>
 
-          <Card className="p-6 rounded-3xl border-violet-100 shadow-sm text-center">
-            
-            <div className={`w-14 h-14 rounded-2xl flex items-center justify-center mx-auto mb-4 transition-colors ${isSubscribed ? 'bg-green-100' : 'bg-purple-100'}`}>
-              <Bell className={`w-7 h-7 ${isSubscribed ? 'text-green-600' : 'text-purple-600'}`} />
-            </div>
 
-            <h3 className="text-lg font-bold text-violet-900 mb-2">Push Notifications</h3>
-            <p className="text-slate-500 mb-6 text-sm px-4">
-              {isSubscribed 
-                ? "You are all set! You will receive updates for new tasks and announcements."
-                : "Enable notifications to stay updated with new tasks and announcements."}
-            </p>
-
-            {/* 🟢 LOGIC CHANGE: Only show "Active" if ACTUALLY subscribed */}
-            {isSubscribed ? (
-              <div className="bg-green-50 border border-green-200 rounded-2xl p-4 flex items-center justify-center gap-2 mb-6">
-                  <BellRing className="w-5 h-5 text-green-600" />
-                  <span className="text-green-700 font-medium">Active</span>
-              </div>
-            ) : (
-              <div className="space-y-4 mb-6">
-                <Button
-                  onClick={handleEnableNotifications}
-                  disabled={loading}
-                  className="w-full bg-violet-600 hover:bg-violet-700 text-white rounded-2xl text-base py-6 shadow-violet-200 shadow-xl transition-transform active:scale-95"
-                >
-                  {loading ? <Loader2 className="w-5 h-5 animate-spin mr-2" /> : "Enable Notifications"}
-                </Button>
-                
-                {errorMsg && (
-                   <p className="text-xs text-red-500 bg-red-50 p-2 rounded-lg">{errorMsg}</p>
-                )}
-              </div>
-            )}
-
-            {showBlockHelp && (
-              <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 text-xs text-amber-900 text-left mb-6">
-                <p className="font-bold flex items-center gap-2 mb-2">
-                  <AlertCircle className="w-4 h-4" /> Permission Blocked
-                </p>
-                <p className="mb-2">Your browser is blocking notifications.</p>
-                <ol className="list-decimal ml-4 space-y-1 opacity-90">
-                  <li>Tap the 🔒 <b>Lock Icon</b> in the address bar.</li>
-                  <li>Tap <b>Permissions</b>.</li>
-                  <li>Click <b>Reset permissions</b>.</li>
-                </ol>
-              </div>
-            )}
-
-            <div className="pt-6 border-t border-slate-100">
-               <Button 
-                  onClick={handleHardReset}
-                  disabled={loading}
-                  variant="ghost"
-                  className="text-slate-400 hover:text-red-500 hover:bg-red-50 text-xs h-auto py-2 px-4 rounded-full transition-colors"
-               >
-                  <RefreshCw className="w-3 h-3 mr-2" />
-                  Troubleshoot: Reset Settings
-               </Button>
-            </div>
-          </Card>
 
           <Button
             onClick={logout}

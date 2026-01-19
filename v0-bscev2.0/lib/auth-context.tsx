@@ -4,16 +4,18 @@ import type React from "react"
 import { createContext, useContext, useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
 
+// ✅ FIX 1: Add 'section' to the User type definition
 type User = {
   id: string
   name: string
   email: string
   role: "student" | "admin"
+  section: string // <--- Added this so the app knows it exists
 }
 
 type AuthContextType = {
   user: User | null
-  login: (email: string, pass: string, name?: string) => Promise<void> // Added name here
+  login: (email: string, pass: string, name?: string, section?: string) => Promise<void> 
   logout: () => void
   isLoading: boolean
 }
@@ -26,21 +28,25 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter()
 
   useEffect(() => {
-    // Check if user is already logged in (from localStorage)
+    // Check if user is already logged in
     const storedUser = localStorage.getItem("user")
-    if (storedUser) {
+    const storedToken = localStorage.getItem("token")
+
+    if (storedUser && storedToken) {
       setUser(JSON.parse(storedUser))
     }
     setIsLoading(false)
   }, [])
 
-  const login = async (email: string, pass: string, name?: string) => {
+  const login = async (email: string, pass: string, name?: string, section?: string) => {
     
-    // IMPORTANT: Make sure this URL matches your backend port (5000)
+    // ⚠️ NOTE: You are using the Render URL here. 
+    // If you are testing locally, make sure your backend is updated on Render
+    // OR change this to "http://localhost:5000/api/auth/login"
     const response = await fetch("https://bsce-app-v2-0-backend.onrender.com/api/auth/login", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email, password: pass, name }),
+      body: JSON.stringify({ email, password: pass, name, section }),
     })
 
     const data = await response.json()
@@ -49,17 +55,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       throw new Error(data.message || "Login failed")
     }
 
-    // If successful, save user data
-    setUser(data.user)
+    // ✅ FIX 2: Save the Token!
+    // The backend sends { token, user }. We must save both.
+    localStorage.setItem("token", data.token) 
     localStorage.setItem("user", JSON.stringify(data.user))
+
+    setUser(data.user)
     
-    // Redirect happens in the login page, but we can do it here too just in case
+    // Redirect to home/dashboard
     router.push("/") 
   }
 
   const logout = () => {
     setUser(null)
     localStorage.removeItem("user")
+    localStorage.removeItem("token") // Clear token too
     router.push("/login")
   }
 
