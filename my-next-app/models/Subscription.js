@@ -6,6 +6,15 @@ const SubscriptionSchema = new mongoose.Schema({
     p256dh: { type: String, required: true },
     auth: { type: String, required: true },
   },
+  
+  // SAFE UPDATE: Don't break existing push notifications
+  section: { 
+    type: String, 
+    enum: ["BSCE-2A", "BSCE-2B"],
+    default: "BSCE-2B", 
+    index: true
+  },
+  
   createdAt: { type: Date, default: Date.now },
 });
 

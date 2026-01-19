@@ -2,7 +2,7 @@ const express = require("express");
 const router = express.Router();
 const mongoose = require("mongoose");
 
-const { fetchBSCE1BAllDays } = require("../services/timetable.service");
+const { fetchAllDays } = require("../services/timetable.service");
 const DAY_MAP = {
   MONDAY: 1, TUESDAY: 2, WEDNESDAY: 3, THURSDAY: 4, FRIDAY: 5, SATURDAY: 6, SUNDAY: 7
 };
@@ -25,13 +25,12 @@ router.post("/sync", async (req, res) => {
 
   try {
     // 1. Fetch data
-    const schedule = await fetchBSCE1BAllDays();
+    const schedule = await fetchAllDays();
     
     if (!schedule || schedule.length === 0) {
       return res.status(404).json({ error: "No classes found. Check sheet ID or class name." });
     }
 
-    // 2. Add Sorting Data
     const enrichedSchedule = schedule.map(item => ({
       ...item, 
       dayOrder: DAY_MAP[item.day?.toUpperCase()] || 99,
@@ -47,7 +46,7 @@ router.post("/sync", async (req, res) => {
 
     // 4. Save to MongoDB
     const db = mongoose.connection.db;
-    const collection = db.collection("bsce_1b_schedule"); 
+    const collection = db.collection("classsessions"); 
 
     await collection.deleteMany({}); // Clear old data
     const result = await collection.insertMany(enrichedSchedule); // Insert new

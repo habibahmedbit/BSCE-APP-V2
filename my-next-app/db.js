@@ -1,29 +1,47 @@
 const mongoose = require("mongoose");
 
-let isConnected = false; 
+const MONGODB_URI = process.env.MONGO_URI;
+
+if (!MONGODB_URI) {
+  throw new Error("❌ MONGO_URI not found in .env file");
+}
+
+
+let cached = global.mongoose;
+
+if (!cached) {
+  cached = global.mongoose = { conn: null, promise: null };
+}
 
 async function connectDB() {
-  if (isConnected) {
-    console.log("⚠️ Already connected to MongoDB");
-    return;
+  if (cached.conn) {
+    return cached.conn;
+  }
+
+  if (!cached.promise) {
+    const opts = {
+      dbName: "test",
+      bufferCommands: false, 
+      
+      
+      maxPoolSize: 10, 
+    };
+
+    cached.promise = mongoose.connect(MONGODB_URI, opts).then((mongoose) => {
+      console.log(`✅ New MongoDB Connection Established`);
+      return mongoose;
+    });
   }
 
   try {
-    if (!process.env.MONGO_URI) {
-      throw new Error("❌ MONGO_URI not found in .env file");
-    }
-
-    const conn = await mongoose.connect(process.env.MONGO_URI, {
-      dbName: "test", 
-    });
-
-    isConnected = true;
-    console.log(`✅ MongoDB Connected: ${conn.connection.host}`);
-    
-  } catch (error) {
-    console.error("❌ Error connecting to MongoDB:", error.message);
-    process.exit(1); 
+    cached.conn = await cached.promise;
+  } catch (e) {
+    cached.promise = null; 
+    console.error("❌ Error connecting to MongoDB:", e.message);
+    throw e;
   }
+
+  return cached.conn;
 }
 
 module.exports = { connectDB };
