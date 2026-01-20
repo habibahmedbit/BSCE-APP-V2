@@ -1,27 +1,23 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { Clock, MapPin, User, CalendarDays, MoreVertical } from "lucide-react"
+import { useAuth } from "@/lib/auth-context" 
+import { Clock, MapPin, User, CalendarDays } from "lucide-react"
 
-// ... (Keep your existing styles and interfaces) ...
+// 🔧 UPDATE THIS TO YOUR LIVE URL
+const BACKEND_URL = "https://bsce-app-v2-0-backend.onrender.com";
+
 const hideScrollbarStyle = `
   .no-scrollbar::-webkit-scrollbar { display: none; }
   .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 `
 
-interface ClassSession {
-  _id: string
-  day: string
-  venue: string
-  time: string
-  details: string
-  instructor: string
-}
-
 const days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"]
 const shortDays = ["Mon", "Tue", "Wed", "Thu", "Fri"]
 
 export function TimetableView() {
+  const { user } = useAuth()
+  
   const [selectedDay, setSelectedDay] = useState<string>(() => {
     const today = new Date()
     const dayIndex = today.getDay() 
@@ -29,48 +25,30 @@ export function TimetableView() {
     return days[dayIndex - 1] || "Monday"
   })
 
-  const [classes, setClasses] = useState<ClassSession[]>([])
+  const [classes, setClasses] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
-  const [userSection, setUserSection] = useState<string>("") // Store the user's section
 
   useEffect(() => {
-    fetchClasses()
-  }, [selectedDay])
+    if (user?.section) {
+        fetchClasses()
+    }
+  }, [selectedDay, user?.section])
 
   const fetchClasses = async () => {
+    if (!user?.section) return;
+
     setLoading(true)
     try {
-      // 🟢 STEP 1: Get the Logged-in User from LocalStorage
-      // When you logged in, you saved { user: { section: "BSCE-2A", ... } }
-      const storedUser = localStorage.getItem("user")
-      const token = localStorage.getItem("token")
+      const mySection = user.section;
+      console.log(`📅 Fetching for: ${mySection}`);
 
-      if (!storedUser || !token) {
-        console.error("User not logged in")
-        setLoading(false)
-        return
-      }
-
-      const parsedUser = JSON.parse(storedUser)
-      const mySection = parsedUser.section || "BSCE-2B" // Fallback if missing
-      setUserSection(mySection) // Save for UI display
-
-      console.log("Fetching schedule for:", mySection)
-
-      // 🟢 STEP 2: Pass the Section to the API
-      // We use the URL query ?section=BSCE-2A
-      const res = await fetch(`https://bsce-app-v2-0-backend.onrender.com/api/schedule?section=${mySection}`, {
-        headers: {
-            "Authorization": `Bearer ${token}` // Use token if your backend requires it
-        }
-      })
-
+      const res = await fetch(`${BACKEND_URL}/api/schedule?section=${mySection}`)
       const responseJson = await res.json()
       const allData = responseJson.data || [] 
 
-      // 🟢 STEP 3: Filter by Day
+      // Robust Day Filtering
       const filteredData = allData.filter((item: any) => 
-        item.day.trim().toUpperCase() === selectedDay.toUpperCase()
+        (item.day || "").trim().toUpperCase() === selectedDay.toUpperCase()
       )
       
       setClasses(filteredData)
@@ -82,6 +60,14 @@ export function TimetableView() {
     }
   }
 
+  // 🔥 HELPER: Smart Time Formatter
+  // If 'time' is missing, it stitches 'startTime' and 'endTime' together
+  const getDisplayTime = (cls: any) => {
+    if (cls.time) return cls.time;
+    if (cls.startTime && cls.endTime) return `${cls.startTime} - ${cls.endTime}`;
+    return "Time TBA";
+  }
+
   return (
     <>
       <style>{hideScrollbarStyle}</style>
@@ -90,10 +76,8 @@ export function TimetableView() {
         
         {/* Sticky Header */}
         <div className="sticky top-0 z-10 bg-slate-50 pb-2 pt-2">
-          
-           {/* OPTIONAL: Show which section is being displayed */}
            <div className="px-2 mb-2 text-xs font-bold text-violet-600 uppercase tracking-widest text-center">
-              Viewing Schedule for: {userSection}
+             Schedule: {user?.section || "Loading..."}
            </div>
 
           <div className="flex gap-2 justify-between px-1"> 
@@ -119,14 +103,14 @@ export function TimetableView() {
           </div>
 
           <div className="flex items-center justify-between mt-4 px-1">
-            <h2 className="text-lg font-semibold text-slate-900">{selectedDay}'s Classes</h2>
+            <h2 className="text-lg font-semibold text-slate-900">{selectedDay}</h2>
             <span className="text-xs font-medium text-slate-500 bg-slate-100 px-2 py-1 rounded-full">
               {classes.length} Classes
             </span>
           </div>
         </div>
 
-        {/* Class List Area (Same as before) */}
+        {/* Class List Area */}
         <div className="pt-2 pb-24 px-1"> 
           {loading ? (
             <div className="py-12 text-center text-slate-400">Loading schedule...</div>
@@ -137,22 +121,31 @@ export function TimetableView() {
                   <div className="absolute left-0 top-0 bottom-0 w-1 bg-violet-500" />
                   <div className="flex justify-between items-start pl-2">
                     <div className="space-y-1 w-full">
+                      
+                      {/* 🔥 FIX: Check 'venue' AND 'room' */}
                       <span className="inline-block text-[10px] font-bold px-1.5 py-0.5 rounded uppercase tracking-wider bg-violet-50 text-violet-600 mb-1">
-                        {session.venue}
+                        {session.venue || session.room || "Room TBA"}
                       </span>
+                      
                       <h3 className="font-bold text-slate-900 text-sm leading-snug pr-4">
-                        {session.details}
+                        {session.details || session.subject || "No Title"}
                       </h3>
                     </div>
                   </div>
                   <div className="mt-2 flex flex-col gap-1 pl-2">
                     <div className="flex items-center gap-2 text-slate-500">
                       <Clock className="w-3.5 h-3.5 text-violet-500" />
-                      <span className="text-xs font-medium">{session.time}</span>
+                      
+                      {/* 🔥 FIX: Use the smart time helper */}
+                      <span className="text-xs font-medium">
+                        {getDisplayTime(session)}
+                      </span>
                     </div>
-                     <div className="flex items-center gap-2 text-slate-500">
+                      <div className="flex items-center gap-2 text-slate-500">
                       <User className="w-3.5 h-3.5 text-blue-500" />
-                      <span className="text-xs font-medium">{session.instructor}</span>
+                      <span className="text-xs font-medium">
+                        {session.instructor || "Instructor TBA"}
+                      </span>
                     </div>
                   </div>
                 </div>
