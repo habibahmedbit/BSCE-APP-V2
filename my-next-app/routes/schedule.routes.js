@@ -4,39 +4,54 @@ const ClassSession = require("../models/ClassSession");
 const { syncSection } = require("../services/schedule.sync");
 
 // ---------------------------------------------------------
-// 1. GET ROUTE: Read the Timetable
+// 1. GET ROUTE: The "Masquerade" (Tricks the Frontend)
 // ---------------------------------------------------------
 router.get("/", async (req, res) => {
   try {
-    // 1. Determine which section to fetch
-    // Priority: Query Param (?section=BSCE-2A) -> User Token -> Default
     const section = req.query.section || (req.user && req.user.section) || "BSCE-2A";
 
-    console.log(`🔍 API: Searching for classes with Section: "${section}"`);
+    // Fetch data
+    const classes = await ClassSession.find({ section: { $regex: section, $options: "i" } })
+        .sort({ dayOrder: 1, startTimeInt: 1 })
+        .lean(); 
 
-    // 2. Fetch strictly matching that section
-    const classes = await ClassSession.find({ section: section })
-        .sort({ dayOrder: 1, startTimeInt: 1 });
-
-    // 3. DEBUG: If empty, tell us why
     if (classes.length === 0) {
-        // Check if DB is totally empty
-        const totalCount = await ClassSession.countDocuments();
-        console.log(`⚠️ No classes found for ${section}. Total docs in DB: ${totalCount}`);
-        
-        return res.json({ 
-            message: `No classes found for ${section}`, 
-            debug_total_in_db: totalCount,
-            data: [] 
-        });
+        return res.json({ message: `No classes found`, data: [] });
     }
 
-    console.log(`✅ API: Found ${classes.length} classes for ${section}`);
-    
-    // 4. Return Data
+    // 🛠️ DATA CLEANUP FOR FRONTEND
+    const frontendData = classes.map(cls => {
+        // Fix 1: Capitalize Day (Monday, Tuesday...)
+        // Some frontends break if they see "MONDAY" or "monday"
+        const cleanDay = cls.day.charAt(0).toUpperCase() + cls.day.slice(1).toLowerCase();
+
+        return {
+            _id: cls._id,
+            
+            // Fix 2: THE TYPE TRICK
+            // If the DB has "Lecture", we send "Class" because your frontend might filter for it.
+            type: "Class", 
+            
+            // Fix 3: FIELD MAPPING
+            details: cls.subject,   
+            title: cls.subject,
+            venue: cls.room,      
+            room: cls.room,
+            
+            // Fix 4: TIME STRING
+            time: `${cls.startTime} - ${cls.endTime}`,
+
+            instructor: cls.instructor,
+            day: cleanDay, // Send the cleaned day
+            section: cls.section
+        };
+    });
+
+    console.log(`✅ API: Sending ${frontendData.length} classes (Masquerading as type='Class')`);
+
     res.json({
         section: section,
-        data: classes
+        data: frontendData
     });
 
   } catch (err) {
@@ -46,16 +61,16 @@ router.get("/", async (req, res) => {
 });
 
 // ---------------------------------------------------------
-// 2. POST ROUTE: Force Save to Database (Sync)
+// 2. POST ROUTE: Sync (Keep strictly as is)
 // ---------------------------------------------------------
 router.post("/sync", async (req, res) => {
     try {
         console.log("🚀 API: Starting Manual Sync...");
-        const data = await syncSection(); // This calls your Service to scrape Excel & Save to DB
-        res.json({ message: "Sync Complete", count: data.length });
+        const data = await syncSection(); 
+        res.json({ message: "Sync Complete", count: data ? data.length : 0 });
     } catch (err) {
         console.error("❌ Sync Failed:", err);
-        res.status(500).json({ error: err.message });
+        res.status(500).json({ error: "Sync failed", details: err.message });
     }
 });
 
