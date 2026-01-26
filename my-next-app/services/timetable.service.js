@@ -1,6 +1,5 @@
 const axios = require('axios');
 
-// 🟢 CONFIGURATION: Only these sections will be saved.
 // If you want to add "BSCE-3A" later, just add it to this list!
 const TARGET_SECTIONS = [
     "BSCE-2A", 
@@ -61,24 +60,18 @@ async function fetchAllDays() {
                     const cell = row.c[colIndex];
                     if (!cell || !cell.v || colIndex === 0) continue;
 
-                    // ✅ FIX: Define cellText BEFORE using it
                     const cellText = cell.v;
 
                     // --- 🔍 SECTION DETECTION LOGIC START ---
                     
-                    // 1. Check if the cell text contains "BSCE-" followed by a number and letter
                     const match = cellText.match(/BSCE-(\d[A-Z])/i);
-                    
-                    // 2. If it's not a BSCE class, skip it immediately
                     if (!match) continue;
 
-                    // 3. Normalize the name (e.g., "BSCE-2a" -> "BSCE-2A")
                     const classCode = match[1].toUpperCase();
                     const normalizedSection = `BSCE-${classCode}`;
 
-                    // 4. STRICT FILTER: Is this section in our ALLOWED list?
                     if (!TARGET_SECTIONS.includes(normalizedSection)) {
-                        continue; // If it's "BSCE-1A" and we only want 2A/2B, skip!
+                        continue; 
                     }
 
                     // --- 🔍 SECTION DETECTION LOGIC END ---
@@ -112,22 +105,53 @@ async function fetchAllDays() {
                          finalTime = startSlotStr;
                     }
 
-                    // --- Clean Instructor/Details ---
-                    let instructor = cellText;
-                    instructor = instructor.replace(/BSCE-\d[A-Z]/gi, ""); 
-                    instructor = instructor.replace(/\b(Lab|Lecture)\b/gi, "");
-                    instructor = instructor.replace(/\+\s*[A-Z]{3,4}-[0-9][A-Z]\s*/g, ""); 
-                    instructor = instructor.trim();
-                    instructor = instructor.replace(/^[\s,.\-]+/, "");
+                    // --- 🧹 CLEANING LOGIC (Fixed for Newlines) 🧹 ---
+                    
+                    // 1. Remove Subject Code (e.g. "CL1002-" or "CS1002 ")
+                    // Keeps "Programming Fundamentals BSCE-2B..."
+                    let cleanText = cellText.replace(/^\b[A-Z]{2}\d{4}\s*[-–]?\s*/, "").trim();
 
-                    // ✅ PUSH TO ARRAY
+                    let instructor = "";
+
+                    // CHECK 1: Is there a Newline? (As seen in your Screenshot)
+                    if (cleanText.includes("\n")) {
+                        const parts = cleanText.split("\n");
+                        // Instructor is usually the last line
+                        instructor = parts[parts.length - 1];
+                    } 
+                    // CHECK 2: Is there a "+"? (Old Format)
+                    else if (cleanText.includes("+")) {
+                        instructor = cleanText.split("+").pop();
+                    }
+                    // CHECK 3: Single line fallback (Split by Section Name)
+                    else {
+                        // Split by "BSCE-2A" or "BSCE-2B" to find what comes AFTER it
+                        const splitBySection = cleanText.split(new RegExp(normalizedSection, 'i'));
+                        if (splitBySection.length > 1) {
+                            instructor = splitBySection[1];
+                        } else {
+                            instructor = cleanText; // Failed to separate
+                        }
+                    }
+
+                    // Cleanup the extracted instructor name
+                    instructor = instructor
+                        .replace(/\b(Lab|Lecture)\b/gi, "") 
+                        .replace(/^[\s,.\-+]+/, "") // Remove leading dots, commas, dashes, pluses
+                        .trim();
+
+                    // For "Details", we flatten newlines to spaces so it looks nice in one line
+                    const flatDetails = cleanText.replace(/[\n\r]+/g, " ").replace(/\s+/g, " ").trim();
+
+                    // --- 🧹 CLEANING LOGIC END 🧹 ---
+
                     allSchedule.push({
-                        section: normalizedSection, // This is now guaranteed to be defined
+                        section: normalizedSection,
                         day,
                         venue,
                         time: finalTime, 
-                        instructor: instructor,
-                        details: cellText, 
+                        instructor: instructor, // Clean Name (e.g. "Jamil Usmani")
+                        details: flatDetails,   // Full Info (e.g. "DE BSCE-2B Jamil Usmani")
                         updatedAt: new Date()
                     });
                 }
