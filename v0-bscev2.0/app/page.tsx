@@ -4,7 +4,6 @@ import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
 import { useAuth } from "@/lib/auth-context"
 import { Calendar, Shield, Settings } from "lucide-react"
-import { GcrView } from "@/components/gcr-view"
 
 // --- COMPONENTS ---
 import { BottomNav } from "@/components/bottom-nav"
@@ -18,7 +17,6 @@ import { TimetableView } from "@/components/timetable-view"
 import { SettingsView } from "@/components/settings-view"
 import { AdminView } from "@/components/admin-view"
 import { CalculatorView } from "@/components/calculator-view"
-import { FacultyView } from "@/components/faculty-view"
 
 type ViewType = "dashboard" | "timetable" | "settings" | "admin" | "calculator" | "faculty" | "about" | "gcr"
 
@@ -131,8 +129,6 @@ export default function Home() {
          {activeView === "settings" && <SettingsView />}
          
          {activeView === "calculator" && <CalculatorView />}
-         {activeView === "faculty" && <FacultyView />}
-         {activeView === "gcr" && <GcrView />}
          {activeView === "about" && (
            <div className="flex h-[50vh] flex-col items-center justify-center text-slate-500 animate-in fade-in">
               <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-violet-100 text-violet-600">

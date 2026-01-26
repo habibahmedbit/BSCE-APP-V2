@@ -63,25 +63,13 @@ export function SideNav({ isOpen, onClose, onNavigate }: SideNavProps) {
             Explore
           </div>
           
-          <MenuItem 
-            icon={<Book className="h-5 w-5 text-violet-500" />} 
-            label="GCR Codes" 
-            onClick={() => handleNavigate("gcr")} 
-          />
-          
+        
           <MenuItem 
             icon={<Calculator className="h-5 w-5 text-violet-500" />} 
             label="GPA Calculator" 
             onClick={() => handleNavigate("calculator")} 
           />
-          
-          <MenuItem 
-            icon={<GraduationCap className="h-5 w-5 text-violet-500" />} 
-            label="Faculty Directory" 
-            onClick={() => handleNavigate("faculty")} 
-          />
-
-          
+        
           <MenuItem 
             icon={<Gamepad2 className="h-5 w-5 text-violet-500" />} 
             label="Brain Break" 
