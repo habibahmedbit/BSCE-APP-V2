@@ -50,7 +50,7 @@ const SPRING_2026_SUBJECTS = [
   { name: "Pakistan Studies (SS1015)", credits: 2 },
   { name: "Civics & Comm. Engagement (SS2043)", credits: 2 },
   { name: "Engineering Workshop (EL1006)", credits: 1 },
-  { name: "Understanding Quran I (SS1021)", credits: 1 },
+  { name: "Understanding Quran I, II (SS1021)", credits: 2 },
 ]
 
 type SubjectRow = {
