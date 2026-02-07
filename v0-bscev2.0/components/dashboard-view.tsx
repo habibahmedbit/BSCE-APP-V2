@@ -174,7 +174,6 @@ export function DashboardView() {
           <h2 className={styles.sectionTitle}>Tasks</h2>
           <CheckSquare className="w-5 h-5 text-violet-400" />
         </div>
-
         {loading ? (
           <div className="text-center text-sm text-slate-400 py-4">Loading tasks...</div>
         ) : tasks.length === 0 ? (
@@ -187,7 +186,6 @@ export function DashboardView() {
                 <div 
                   key={task._id} 
                   className={`${styles.taskItem} ${isDone ? 'opacity-60' : ''}`}
-                  style={{ display: 'flex', alignItems: 'flex-start', gap: '12px', cursor: 'pointer', padding: '16px' }}
                   onClick={() => toggleTask(task._id)}
                 >
                   <div style={{ marginTop: '2px' }}>
@@ -196,13 +194,12 @@ export function DashboardView() {
                       <Circle className="w-5 h-5 text-slate-300 hover:text-violet-400" />
                     }
                   </div>
-                  
                   <div style={{ flex: 1 }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                       <h3 style={{ fontWeight: 'bold', fontSize: '0.875rem', color: 'var(--text-main)', textDecoration: isDone ? 'line-through' : 'none' }}>
                         {task.title}
                       </h3>
-                      <div className={`${styles.priorityDot} ${task.priority === 'high' ? styles['priority-high'] : task.priority === 'medium' ? styles['priority-medium'] : styles['priority-low']}`} style={{ margin: '4px 0 0 8px' }} />
+                      <div className={`${styles.priorityDot} ${task.priority === 'high' ? styles['priority-high'] : task.priority === 'medium' ? styles['priority-medium'] : styles['priority-low']}`} />
                     </div>
                     <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '2px', textDecoration: isDone ? 'line-through' : 'none' }}>{task.details}</p>
                     {task.deadline && (
@@ -224,28 +221,22 @@ export function DashboardView() {
           <h2 className={styles.sectionTitle}>Recent Announcements</h2>
           <Bell className="w-5 h-5 text-violet-400" />
         </div>
-
         {loading ? (
           <div className="text-center text-sm text-slate-400 py-4">Loading...</div>
         ) : announcements.length === 0 ? (
           <div className={styles.emptyState}><p>No announcements</p></div>
         ) : (
-          <div style={{ borderRadius: '16px', overflow: 'hidden', border: '1px solid #f1f5f9', backgroundColor: 'white', width: '100%' }}>
-            {announcements.map((ann, index) => (
-              <div key={ann._id} style={{ position: 'relative' }}>
-                <div className={styles.announcementCard} style={{ borderRadius: '0', border: 'none', boxShadow: 'none', margin: '0', padding: '16px', width: '100%' }}>
-                  <div className={`${styles.bar} ${ann.priority === 'high' ? styles['priority-high'] : ann.priority === 'medium' ? styles['priority-medium'] : styles['priority-low']}`} />
-                  <div style={{ paddingLeft: '0.75rem' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
-                      <h3 style={{ fontWeight: 'bold', fontSize: '0.875rem', color: 'var(--text-main)' }}>{ann.title}</h3>
-                      {ann.priority === 'high' && <AlertCircle className="w-4 h-4 text-red-500" />}
-                    </div>
-                    <p style={{ fontSize: '0.75rem', color: '#475569', lineHeight: 1.5 }}>{ann.message}</p>
+          <div className={styles.announcementList}>
+            {announcements.map((ann) => (
+              <div key={ann._id} className={styles.announcementItem}>
+                <div className={`${styles.bar} ${ann.priority === 'high' ? styles['priority-high'] : ann.priority === 'medium' ? styles['priority-medium'] : styles['priority-low']}`} />
+                <div style={{ paddingLeft: '0.75rem', width: '100%' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
+                    <h3 style={{ fontWeight: 'bold', fontSize: '0.875rem', color: 'var(--text-main)' }}>{ann.title}</h3>
+                    {ann.priority === 'high' && <AlertCircle className="w-4 h-4 text-red-500" />}
                   </div>
+                  <p style={{ fontSize: '0.75rem', color: '#475569', lineHeight: 1.5 }}>{ann.message}</p>
                 </div>
-                {index !== announcements.length - 1 && (
-                  <div style={{ height: '1px', background: '#f1f5f9', width: '100%' }} />
-                )}
               </div>
             ))}
           </div>
