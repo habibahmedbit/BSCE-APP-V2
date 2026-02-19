@@ -44,12 +44,19 @@ async function fetchAllDays() {
             if (timeRowIndex === -1) timeRowIndex = 2; // Default
 
             // 2. Build Time Map
-            const rawTimes = rows[timeRowIndex].c.map(c => c?.v || "");
+            const rawTimes = rows[timeRowIndex].c.map(c => {
+                let val = c?.v || "";
+                // Convert Google's fancy en-dashes (–) and em-dashes (—) into standard hyphens (-)
+                if (typeof val === "string") {
+                    val = val.replace(/[–—−]/g, "-");
+                }
+                return val;
+            });
+            
             const slotTimes = rawTimes.map(t => {
                 if (typeof t === "string" && /[0-9]{1,2}:[0-9]{2}/.test(t)) return t;
                 return null; 
             });
-
             // 3. Process Rows
             rows.forEach((row, rowIndex) => {
                 if (rowIndex <= timeRowIndex + 1) return; 
