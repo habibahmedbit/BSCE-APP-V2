@@ -9,12 +9,10 @@ webpush.setVapidDetails(
   process.env.VAPID_PRIVATE_KEY
 );
 
-// 1. Route to Save a User's Subscription
 router.post("/subscribe", async (req, res) => {
   const subscription = req.body;
   
   try {
-    // Save to MongoDB (upsert=true means update if exists, insert if new)
     await Subscription.findOneAndUpdate(
       { endpoint: subscription.endpoint },
       subscription,

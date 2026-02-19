@@ -1,10 +1,9 @@
 const express = require("express");
 const router = express.Router();
-const Announcement = require("../models/announcement"); // Ensure filename casing matches your system
+const Announcement = require("../models/announcement");
 const Task = require("../models/task");
-const { findUserByEmail } = require("../models/user"); // Assuming 'User' is exported from here
+const { findUserByEmail } = require("../models/user"); 
 
-// --- MIDDLEWARE: CHECK ADMIN ---
 const checkAdmin = async (req, res, next) => {
   const userEmail = req.headers["user-email"]; 
   if (!userEmail) return res.status(401).json({ error: "Unauthorized" });
@@ -16,11 +15,8 @@ const checkAdmin = async (req, res, next) => {
   next();
 };
 
-// ==========================================
 //             ANNOUNCEMENTS
-// ==========================================
 
-// GET: Fetch Announcements (Filtered by Section)
 router.get("/announcements", async (req, res) => {
   const { section } = req.query; 
   
@@ -32,10 +28,8 @@ router.get("/announcements", async (req, res) => {
   res.json(list);
 });
 
-// POST: Create Announcement (Must have Section)
 router.post("/announcements", checkAdmin, async (req, res) => {
   try {
-    // 🔒 Validation: Ensure section is provided
     if (!req.body.section) {
         return res.status(400).json({ error: "Section is required" });
     }
@@ -47,7 +41,6 @@ router.post("/announcements", checkAdmin, async (req, res) => {
   }
 });
 
-// DELETE Announcement
 router.delete("/announcements/:id", checkAdmin, async (req, res) => {
   try {
     await announcement.findByIdAndDelete(req.params.id);
@@ -57,11 +50,8 @@ router.delete("/announcements/:id", checkAdmin, async (req, res) => {
   }
 });
 
-// ==========================================
 //                  TASKS
-// ==========================================
 
-// GET: Fetch Tasks (Filtered by Section)
 router.get("/tasks", async (req, res) => {
   const { section } = req.query; 
 

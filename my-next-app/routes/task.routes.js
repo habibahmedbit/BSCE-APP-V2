@@ -2,20 +2,17 @@ const express = require("express");
 const router = express.Router();
 const Task = require("../models/task"); 
 
-// 🚨 NOTICE: The path is just "/" because "/api/tasks" is in server.js
 router.get("/", async (req, res) => {
   try {
     const { section } = req.query;
 
-    // This console log is critical. 
-    // Check your Render logs to see if this prints when you refresh.
+    
     console.log("Filtering tasks for section:", section);
 
     if (!section) {
       return res.json([]);
     }
 
-    // Explicitly creating the filter object
     const tasks = await Task.find({ section: section }).sort({ deadline: 1 });
 
     res.json(tasks);
@@ -25,7 +22,6 @@ router.get("/", async (req, res) => {
   }
 });
 
-// GET: Single task (optional)
 router.get("/:id", async (req, res) => {
   try {
     const task = await Task.findById(req.params.id);
@@ -35,7 +31,6 @@ router.get("/:id", async (req, res) => {
   }
 });
 
-// POST: Create Task
 router.post("/", async (req, res) => {
   try {
     const newTask = new Task(req.body);
@@ -46,7 +41,6 @@ router.post("/", async (req, res) => {
   }
 });
 
-// DELETE: Delete Task
 router.delete("/:id", async (req, res) => {
   try {
     await Task.findByIdAndDelete(req.params.id);
