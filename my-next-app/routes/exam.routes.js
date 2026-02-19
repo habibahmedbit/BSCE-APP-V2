@@ -16,8 +16,8 @@ router.get('/', async (req, res) => {
 
 router.post('/', async (req, res) => {
   try {
-    const { title, date, time, section } = req.body;
-    const newExam = new Exam({ title, date, time, section });
+    const { title, date, time, endTime, section } = req.body;
+    const newExam = new Exam({ title, date, time, endTime, section });
     await newExam.save();
     res.status(201).json(newExam);
   } catch (error) {
