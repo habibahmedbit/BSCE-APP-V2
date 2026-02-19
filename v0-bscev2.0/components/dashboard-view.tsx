@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useRef } from "react"
 import { useAuth } from "@/lib/auth-context"
-import { Bell, CheckSquare, Calendar, AlertCircle, Clock, MapPin, CheckCircle2, Circle } from "lucide-react"
+import { Bell, CheckSquare, Calendar, AlertCircle, Clock, MapPin, CheckCircle2, Circle, BookOpen } from "lucide-react"
 import styles from "./DashboardView.module.css"
 
 const BACKEND_URL = "https://bsce-app-v2-0-backend.onrender.com"; 
@@ -25,17 +25,36 @@ export function DashboardView() {
   const { user } = useAuth()
   const [tasks, setTasks] = useState<any[]>([])
   const [announcements, setAnnouncements] = useState<any[]>([])
+  const [exams, setExams] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [nextClass, setNextClass] = useState<any>(null)
   const [timeLeft, setTimeLeft] = useState("")
   const timerCardRef = useRef<HTMLDivElement>(null);
+  
   const [completedTasks, setCompletedTasks] = useState<Set<string>>(new Set());
+
+  useEffect(() => {
+    try {
+      const savedTasks = localStorage.getItem('studentCompletedTasks');
+      if (savedTasks) {
+        const parsedArray = JSON.parse(savedTasks);
+        if (Array.isArray(parsedArray)) {
+          setCompletedTasks(new Set(parsedArray));
+        }
+      }
+    } catch (e) {
+      console.error(e);
+    }
+  }, []);
 
   const toggleTask = (taskId: string) => {
     setCompletedTasks(prev => {
       const newSet = new Set(prev);
       if (newSet.has(taskId)) newSet.delete(taskId);
       else newSet.add(taskId);
+      
+      localStorage.setItem('studentCompletedTasks', JSON.stringify(Array.from(newSet)));
+      
       return newSet;
     });
   };
@@ -46,13 +65,23 @@ export function DashboardView() {
       try {
         setLoading(true);
         const mySection = user.section;
-        const [tRes, aRes, sRes] = await Promise.all([
+        
+        const [tRes, aRes, sRes, eRes] = await Promise.all([
           fetch(`${BACKEND_URL}/api/tasks?section=${mySection}`),
           fetch(`${BACKEND_URL}/api/announcements?section=${mySection}`),
-          fetch(`${BACKEND_URL}/api/schedule?section=${mySection}`)
+          fetch(`${BACKEND_URL}/api/schedule?section=${mySection}`),
+          fetch(`${BACKEND_URL}/api/exams?section=${mySection}`)
         ]);
+        
         if (tRes.ok) setTasks(await tRes.json());
         if (aRes.ok) setAnnouncements(await aRes.json());
+        
+        if (eRes.ok) {
+          const examsJson = await eRes.json();
+          const examsArray = Array.isArray(examsJson) ? examsJson : (examsJson.data || []);
+          setExams(examsArray);
+        }
+        
         if (sRes.ok) {
           const scheduleJson = await sRes.json();
           findNextClass(scheduleJson.data || []);
@@ -169,6 +198,33 @@ export function DashboardView() {
         )}
       </section>
 
+      {exams.length > 0 && (
+        <section className={styles.section}>
+          <div className={styles.sectionHeader}>
+            <h2 className={styles.sectionTitle} style={{ color: '#991b1b' }}>Upcoming Exams</h2>
+            <BookOpen className="w-5 h-5 text-red-500" />
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+            {exams.map((exam) => (
+              <div key={exam._id} style={{ backgroundColor: '#fef2f2', border: '1px solid #fecaca', borderRadius: '12px', padding: '12px', display: 'flex', flexDirection: 'column' }}>
+                <span style={{ fontWeight: 'bold', color: '#7f1d1d', fontSize: '0.875rem' }}>{exam.title}</span>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '16px', marginTop: '6px', fontSize: '0.75rem', color: '#b91c1c', fontWeight: 500 }}>
+                  <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                    <Calendar className="w-3 h-3" /> {exam.date}
+                  </span>
+                  
+                  <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                    <Clock className="w-3 h-3" /> 
+                    {exam.time} {exam.endTime ? `- ${exam.endTime}` : ''}
+                  </span>
+                  
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}  
+
       <section className={styles.section}>
         <div className={styles.sectionHeader}>
           <h2 className={styles.sectionTitle}>Tasks</h2>
@@ -177,7 +233,15 @@ export function DashboardView() {
         {loading ? (
           <div className="text-center text-sm text-slate-400 py-4">Loading tasks...</div>
         ) : tasks.length === 0 ? (
-          <div className={styles.emptyState}><p>No pending tasks</p></div>
+          <div className={styles.emptyStateContainer}>
+            <div className={styles.emptyIconCircle}>
+              <CheckSquare className="w-5 h-5 text-slate-300" />
+            </div>
+            <div>
+              <h3 className={styles.emptyTextMain}>No Pending Tasks</h3>
+              <p className={styles.emptyTextSub}>Great job! Your to-do list is clear.</p>
+            </div>
+          </div>
         ) : (
           <div className={styles.taskList}>
             {tasks.map((task) => {
@@ -224,7 +288,15 @@ export function DashboardView() {
         {loading ? (
           <div className="text-center text-sm text-slate-400 py-4">Loading...</div>
         ) : announcements.length === 0 ? (
-          <div className={styles.emptyState}><p>No announcements</p></div>
+          <div className={styles.emptyStateContainer}>
+            <div className={styles.emptyIconCircle}>
+              <Bell className="w-5 h-5 text-slate-300" />
+            </div>
+            <div>
+              <h3 className={styles.emptyTextMain}>No Announcements</h3>
+              <p className={styles.emptyTextSub}>You're all caught up for now.</p>
+            </div>
+          </div>
         ) : (
           <div className={styles.announcementList}>
             {announcements.map((ann) => (
