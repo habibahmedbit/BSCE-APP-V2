@@ -1,6 +1,5 @@
 const axios = require('axios');
 
-// If you want to add "BSCE-3A" later, just add it to this list!
 const TARGET_SECTIONS = [
     "BSCE-2A", 
     "BSCE-2B"
@@ -31,7 +30,6 @@ async function fetchAllDays() {
             const parsed = JSON.parse(data);
             const rows = parsed.table.rows;
 
-            // 1. Precise Time Row Detection
             let timeRowIndex = -1;
             rows.forEach((row, index) => {
                 if (index > 8) return; 
@@ -41,12 +39,10 @@ async function fetchAllDays() {
                 }
             });
 
-            if (timeRowIndex === -1) timeRowIndex = 2; // Default
+            if (timeRowIndex === -1) timeRowIndex = 2; 
 
-            // 2. Build Time Map
             const rawTimes = rows[timeRowIndex].c.map(c => {
                 let val = c?.v || "";
-                // Convert Google's fancy en-dashes (–) and em-dashes (—) into standard hyphens (-)
                 if (typeof val === "string") {
                     val = val.replace(/[–—−]/g, "-");
                 }
@@ -57,7 +53,6 @@ async function fetchAllDays() {
                 if (typeof t === "string" && /[0-9]{1,2}:[0-9]{2}/.test(t)) return t;
                 return null; 
             });
-            // 3. Process Rows
             rows.forEach((row, rowIndex) => {
                 if (rowIndex <= timeRowIndex + 1) return; 
 
@@ -69,7 +64,6 @@ async function fetchAllDays() {
 
                     const cellText = cell.v;
 
-                    // --- 🔍 SECTION DETECTION LOGIC START ---
                     
                     const match = cellText.match(/BSCE-(\d[A-Z])/i);
                     if (!match) continue;
@@ -81,11 +75,9 @@ async function fetchAllDays() {
                         continue; 
                     }
 
-                    // --- 🔍 SECTION DETECTION LOGIC END ---
 
                     const isLab = cellText.toLowerCase().includes("lab");
                     
-                    // --- Lab Span Logic ---
                     let spans = 1;
                     if (isLab) {
                         let nextIdx = colIndex + 1;
@@ -97,7 +89,6 @@ async function fetchAllDays() {
                         }
                     }
 
-                    // --- Time Logic ---
                     const startSlotStr = slotTimes[colIndex];
                     const endSlotIdx = colIndex + spans - 1;
                     const safeEndIdx = Math.min(endSlotIdx, slotTimes.length - 1);
@@ -112,27 +103,19 @@ async function fetchAllDays() {
                          finalTime = startSlotStr;
                     }
 
-                    // --- 🧹 CLEANING LOGIC (Fixed for Newlines) 🧹 ---
-                    
-                    // 1. Remove Subject Code (e.g. "CL1002-" or "CS1002 ")
-                    // Keeps "Programming Fundamentals BSCE-2B..."
+            
                     let cleanText = cellText.replace(/^\b[A-Z]{2}\d{4}\s*[-–]?\s*/, "").trim();
 
                     let instructor = "";
 
-                    // CHECK 1: Is there a Newline? (As seen in your Screenshot)
                     if (cleanText.includes("\n")) {
                         const parts = cleanText.split("\n");
-                        // Instructor is usually the last line
                         instructor = parts[parts.length - 1];
                     } 
-                    // CHECK 2: Is there a "+"? (Old Format)
                     else if (cleanText.includes("+")) {
                         instructor = cleanText.split("+").pop();
                     }
-                    // CHECK 3: Single line fallback (Split by Section Name)
                     else {
-                        // Split by "BSCE-2A" or "BSCE-2B" to find what comes AFTER it
                         const splitBySection = cleanText.split(new RegExp(normalizedSection, 'i'));
                         if (splitBySection.length > 1) {
                             instructor = splitBySection[1];
@@ -141,24 +124,21 @@ async function fetchAllDays() {
                         }
                     }
 
-                    // Cleanup the extracted instructor name
                     instructor = instructor
                         .replace(/\b(Lab|Lecture)\b/gi, "") 
-                        .replace(/^[\s,.\-+]+/, "") // Remove leading dots, commas, dashes, pluses
+                        .replace(/^[\s,.\-+]+/, "") 
                         .trim();
 
-                    // For "Details", we flatten newlines to spaces so it looks nice in one line
                     const flatDetails = cleanText.replace(/[\n\r]+/g, " ").replace(/\s+/g, " ").trim();
 
-                    // --- 🧹 CLEANING LOGIC END 🧹 ---
 
                     allSchedule.push({
                         section: normalizedSection,
                         day,
                         venue,
                         time: finalTime, 
-                        instructor: instructor, // Clean Name (e.g. "Jamil Usmani")
-                        details: flatDetails,   // Full Info (e.g. "DE BSCE-2B Jamil Usmani")
+                        instructor: instructor, 
+                        details: flatDetails,  
                         updatedAt: new Date()
                     });
                 }
