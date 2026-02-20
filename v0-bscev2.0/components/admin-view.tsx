@@ -21,12 +21,10 @@ export function AdminView() {
   const { user } = useAuth()
   const [activeTab, setActiveTab] = useState<"tasks" | "announcements" | "exams" | "timetable">("tasks")
   
-  // Data Lists
   const [tasks, setTasks] = useState<any[]>([])
   const [announcements, setAnnouncements] = useState<any[]>([])
   const [exams, setExams] = useState<any[]>([])
 
-  // Inputs
   const [taskTitle, setTaskTitle] = useState("")
   const [taskDesc, setTaskDesc] = useState("")
   const [taskDate, setTaskDate] = useState("")
@@ -37,13 +35,11 @@ export function AdminView() {
   const [annMsg, setAnnMsg] = useState("")
   const [annPriority, setAnnPriority] = useState("medium")
 
-  // --- ADDED EXAM END TIME STATE ---
   const [examTitle, setExamTitle] = useState("")
   const [examDate, setExamDate] = useState("")
   const [examTime, setExamTime] = useState("")
   const [examEndTime, setExamEndTime] = useState("")
 
-  // State
   const [isLoading, setIsLoading] = useState(false)
   const [isSyncing, setIsSyncing] = useState(false)
   const [statusMsg, setStatusMsg] = useState<{ type: 'success' | 'error', text: string } | null>(null)
@@ -55,6 +51,21 @@ export function AdminView() {
     setStatusMsg({ type, text })
     setTimeout(() => setStatusMsg(null), 4000)
   }
+
+  const convertTo12Hour = (time24: string) => {
+    if (!time24) return "";
+    
+    let [hoursStr, minutes] = time24.split(':');
+    let hours = parseInt(hoursStr, 10);
+    
+    const ampm = hours >= 12 ? 'PM' : 'AM';
+    hours = hours % 12;
+    hours = hours ? hours : 12;   
+    
+    const paddedMinutes = minutes.toString().padStart(2, '0');
+    
+    return `${hours}:${paddedMinutes} ${ampm}`;
+  };
 
   useEffect(() => {
     const storedUser = localStorage.getItem("user")
@@ -85,7 +96,6 @@ export function AdminView() {
   useEffect(() => { 
     if(adminSection) fetchData() 
   }, [adminSection])
-
 
   const handleAddTask = async () => {
     if (!taskTitle) return
@@ -132,7 +142,6 @@ export function AdminView() {
     }
   }
 
-  // --- UPDATED EXAM FUNCTION TO INCLUDE END TIME ---
   const handleAddExam = async () => {
     if (!examTitle || !examDate || !examTime || !examEndTime) return
     setIsLoading(true)
@@ -144,14 +153,13 @@ export function AdminView() {
         body: JSON.stringify({ 
           title: examTitle, 
           date: examDate, 
-          time: examTime, 
-          endTime: examEndTime, // <-- Included in request to backend
+          time: convertTo12Hour(examTime), 
+          endTime: convertTo12Hour(examEndTime), 
           section: currentSection 
         })
       })
       if (!res.ok) throw new Error("Server rejected exam");
       
-      // Reset all fields
       setExamTitle(""); setExamDate(""); setExamTime(""); setExamEndTime("");
       flashMessage("success", `Exam scheduled for ${currentSection}`)
       fetchData();
@@ -321,13 +329,11 @@ export function AdminView() {
           </div>
         )}
 
-        {/* --- EXAMS TAB --- */}
         {activeTab === "exams" && (
           <div className="space-y-4">
             <Card className="p-4 rounded-2xl border-violet-100 shadow-sm bg-white">
               <h3 className="text-sm font-bold text-violet-900 mb-3">Schedule Exam ({adminSection})</h3>
               
-              {/* --- UPDATED EXAM INPUTS --- */}
               <div className="space-y-3">
                 <Input placeholder="Exam Title (e.g. Midterm Physics)" value={examTitle} onChange={e => setExamTitle(e.target.value)} className="h-9 text-sm" />
                 <Input type="date" value={examDate} onChange={e => setExamDate(e.target.value)} className="h-9 text-sm w-full" />
@@ -359,7 +365,6 @@ export function AdminView() {
                     </div>
                     <div className="font-bold text-slate-800 text-sm">{e.title}</div>
                     <div className="text-xs text-slate-500 mt-1">
-                      {/* Show start and end time if available */}
                       {e.date} • {e.time} {e.endTime ? `to ${e.endTime}` : ''}
                     </div>
                   </div>
