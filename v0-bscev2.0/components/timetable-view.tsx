@@ -4,7 +4,7 @@ import { useState, useEffect } from "react"
 import { useAuth } from "@/lib/auth-context" 
 import { Clock, MapPin, User, CalendarDays } from "lucide-react"
 
-const BACKEND_URL = "https://bsce-app-v2-0-backend.vercel.app";
+const BACKEND_URL = "https://c-ev2bend.vercel.app";
 
 const hideScrollbarStyle = `
   .no-scrollbar::-webkit-scrollbar { display: none; }

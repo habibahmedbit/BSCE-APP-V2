@@ -17,7 +17,7 @@ export async function GET(request: Request) {
     }
 
   
-    const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || "bsce-app-v2-0-backend.vercel.app";
+    const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || "c-ev2bend.vercel.app";
 
     const res = await fetch(`${BACKEND_URL}/api/announcements?section=${section}`, {
       method: "GET",

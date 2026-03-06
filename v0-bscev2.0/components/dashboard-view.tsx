@@ -5,7 +5,7 @@ import { useAuth } from "@/lib/auth-context"
 import { Bell, CheckSquare, Calendar, AlertCircle, Clock, MapPin, CheckCircle2, Circle, BookOpen } from "lucide-react"
 import styles from "./DashboardView.module.css"
 
-const BACKEND_URL = "https://bsce-app-v2-0-backend.vercel.app"; 
+const BACKEND_URL = "https://c-ev2bend.vercel.app"; 
 
 const parseTime = (timeStr: string) => {
   if (!timeStr) return { hours: 0, minutes: 0 };

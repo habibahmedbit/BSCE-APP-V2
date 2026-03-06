@@ -8,7 +8,7 @@ export default function SchedulePage() {
   const [error, setError] = useState(null);
 
 useEffect(() => {
-  fetch("https://bsce-app-v2-0-backend.vercel.app/api/schedule")
+  fetch("https://c-ev2bend.vercel.app/api/schedule")
     .then(res => res.json())
     .then(data => {
       console.log("Received schedule:", data); // Check here
