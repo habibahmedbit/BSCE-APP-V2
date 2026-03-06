@@ -13,19 +13,28 @@ const app = express();
 
 app.use(cors());
 app.use(express.json());
+
+app.use(async (req, res, next) => {
+  if (typeof connectDB === 'function') {
+    try {
+      await connectDB();
+    } catch (error) {
+      console.error("❌ Database connection failed:", error);
+      return res.status(500).json({ message: "Database connection failed" });
+    }
+  } else {
+    console.error("❌ ERROR: connectDB is still not a function.");
+    console.error("   It is currently type:", typeof connectDB);
+  }
+  next();
+});
+
+
 app.use("/api/exams", require("./routes/exam.routes"));
 app.use('/api/timetable', syncRoutes);
 app.use("/api/notifications", notificationRoutes);
 app.use("/api/announcements", announcementRoutes); 
 app.use("/api/tasks", taskRoutes);
-
-if (typeof connectDB === 'function') {
-  connectDB();
-} else {
-  console.error("❌ ERROR: connectDB is still not a function.");
-  console.error("   It is currently type:", typeof connectDB);
-  console.error("   Please check your db.js file exports.");
-}
 
 try {
   app.use('/api/auth', require('./routes/auth.routes'));
