@@ -53,8 +53,7 @@ export function urlBase64ToUint8Array(base64String: string) {
 
 export async function sendNotificationToServer(subscription: PushSubscription) {
   try {
-    // for laptop usehttps://bsce-app-v2-0-backend.onrender.com/api/subscribe
-    const response = await fetch("https://bsce-app-v2-0-backend.onrender.com", {
+    const response = await fetch("https://bsce-app-v2-0-backend.vercel.app", {
       method: "POST",
       body: JSON.stringify(subscription),
       headers: {

@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 
-// ⚠️ IMPORTANT: Forces this route to run dynamically so it doesn't cache stale data
 export const dynamic = 'force-dynamic';
 
 export async function GET(request: Request) {
@@ -17,16 +16,13 @@ export async function GET(request: Request) {
       return NextResponse.json({ message: "Section is required" }, { status: 400 });
     }
 
-    // Defines your Backend URL
-    // If you haven't set the env var yet, it falls back to your Render link
-    const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || "https://bsce-backend.onrender.com";
+  
+    const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || "bsce-app-v2-0-backend.vercel.app";
 
-    // Call the Backend API with section parameter
     const res = await fetch(`${BACKEND_URL}/api/announcements?section=${section}`, {
       method: "GET",
       headers: {
         "Content-Type": "application/json",
-        // Pass the auth token to the backend so it knows who is asking
         ...(token && { "Cookie": `auth-token=${token}` }),
       },
       cache: "no-store",

@@ -43,7 +43,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     // ⚠️ NOTE: You are using the Render URL here. 
     // If you are testing locally, make sure your backend is updated on Render
     // OR change this to "http://localhost:5000/api/auth/login"
-    const response = await fetch("https://bsce-app-v2-0-backend.onrender.com/api/auth/login", {
+    const response = await fetch("https://bsce-app-v2-0-backend.vercel.app/api/auth/login", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ email, password: pass, name, section }),
