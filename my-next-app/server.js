@@ -19,7 +19,6 @@ app.use("/api/notifications", notificationRoutes);
 app.use("/api/announcements", announcementRoutes); 
 app.use("/api/tasks", taskRoutes);
 
-//CONNECT TO DATABASE 
 if (typeof connectDB === 'function') {
   connectDB();
 } else {
@@ -36,8 +35,15 @@ try {
 } catch (error) {
   console.error("⚠️ Route Loading Error:", error.message);
 }
+
+
 const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => {
-  console.log(`🚀 Server running on port ${PORT}`);
-  console.log(`   - Schedule Routes: /api/schedule`);
-});
+
+if (process.env.NODE_ENV !== 'production') {
+  app.listen(PORT, () => {
+    console.log(`🚀 Server running on port ${PORT}`);
+    console.log(`   - Schedule Routes: /api/schedule`);
+  });
+}
+
+module.exports = app;
